@@ -604,7 +604,7 @@ export function articleCardMarkup(article, { featured = false } = {}) {
         <div class="card-foot">
           <span class="card-stats">
             ${likes > 0 ? `<span class="card-likes">&#128077; ${likes}</span>` : ''}
-            <span class="card-views">&#128065; ${escapeHtml(formatViews(views))}</span>
+            ${views > 0 ? `<span class="card-views">&#128065; ${escapeHtml(formatViews(views))}</span>` : ''}
           </span>
           <a class="text-link" href="${href}">Read article →</a>
         </div>

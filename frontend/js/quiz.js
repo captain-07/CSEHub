@@ -348,11 +348,13 @@ function renderResult(result) {
     return option?.text || 'that option';
   };
 
+  const stripTrailingPeriod = (text) => String(text).trim().replace(/\.+$/, '');
+
   const review = (Array.isArray(result?.results) ? result.results : []).map((row) => {
     const question = byId.get(Number(row.question_id));
     const correct = Boolean(row.is_correct);
-    const chosen = optionText(question, row.chosen_option_id);
-    const answer = optionText(question, row.correct_option_id);
+    const chosen = stripTrailingPeriod(optionText(question, row.chosen_option_id));
+    const answer = stripTrailingPeriod(optionText(question, row.correct_option_id));
     return `
       <li class="quiz-result-item ${correct ? 'is-correct' : 'is-wrong'}">
         <p class="quiz-result-prompt">${escapeHtml(question?.prompt || `Question ${row.question_id}`)}</p>

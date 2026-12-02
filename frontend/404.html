@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Page not found on CSEHub." />
+    <title>Page Not Found — CSEHub</title>
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('csehub-theme');
+          var dark = stored ? stored === 'dark'
+            : window.matchMedia('(prefers-color-scheme: dark)').matches;
+          document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        } catch (error) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+    <link rel="stylesheet" href="/css/reset.css" />
+    <link rel="stylesheet" href="/css/style.css" />
+    <link rel="stylesheet" href="/css/navbar.css" />
+    <link rel="stylesheet" href="/css/articles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#app">Skip to content</a>
+    <header class="site-header"></header>
+
+    <main id="app" class="container">
+      <div class="empty-state">
+        <span class="empty-state-icon" aria-hidden="true">404</span>
+        <h1>Page not found</h1>
+        <p>The page you are looking for does not exist or may have been moved.</p>
+        <div class="hero-actions" style="justify-content: center;">
+          <a class="button button-primary" href="/index.html">Go home</a>
+          <a class="button button-secondary" href="/articles.html">Browse articles</a>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <span>CSEHub · Computer science, made clearer.</span>
+        <a href="/articles.html">Browse the library</a>
+      </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2"></script>
+    <script type="module" src="/js/analytics.js"></script>
+    <script type="module">
+      import { initNavbar } from '/js/navbar.js';
+      document.addEventListener('DOMContentLoaded', () => {
+        initNavbar();
+      });
+    </script>
+  </body>
+</html>

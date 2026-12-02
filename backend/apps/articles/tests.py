@@ -389,7 +389,7 @@ class ArticleAPITests(APITestCase):
         self.assertEqual(response.status_code, 200)
         item = next(r for r in response.data['results'] if r['slug'] == 'public')
         self.assertEqual(item['author_name'], 'Debjyoti Saha')
-        self.assertEqual(item['author_email'], 'staff@example.com')
+        self.assertNotIn('author_email', item)
 
     def test_list_endpoint_tolerates_an_unattributed_article(self):
         """Article.author is nullable, so seeded and imported rows may have none."""
@@ -397,7 +397,7 @@ class ArticleAPITests(APITestCase):
         self.assertEqual(response.status_code, 200)
         item = next(r for r in response.data['results'] if r['slug'] == 'public')
         self.assertIsNone(item['author_name'])
-        self.assertIsNone(item['author_email'])
+        self.assertNotIn('author_email', item)
 
     def test_staff_cannot_reassign_the_author(self):
         """Ownership is what grants write access, so it must not be client-writable."""
