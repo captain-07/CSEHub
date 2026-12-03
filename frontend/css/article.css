@@ -529,6 +529,13 @@
   box-shadow: 0 4px 16px rgba(var(--shade-rgb), 0.06);
 }
 
+/* Transparent diagrams (e.g. Wikimedia SVG/PNGs with black ink) need a light
+   mat in dark mode so labels and lines stay legible. */
+[data-theme='dark'] .article-featured-image,
+[data-theme='dark'] .article-content figure img {
+  background-color: #f4f6f4;
+}
+
 .article-content figcaption {
   margin-top: var(--space-2xs);
   color: var(--text-secondary);
@@ -1026,13 +1033,12 @@
   color: var(--accent);
 }
 
-.article-related-card p {
+.article-related-card p:not(.card-meta) {
   margin: 0;
   color: var(--text-secondary);
   font-size: 0.9rem;
-  flex: 1;
   line-height: 1.6;
-  /* Clamp to 3 lines so excerpts aren't squeezed */
+  /* Clamp to 3 lines without flex-grow so the ellipsis renders cleanly. */
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;

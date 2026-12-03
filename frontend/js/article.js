@@ -741,6 +741,12 @@ async function initArticle() {
     const [related, neighbors] = await Promise.all([loadRelated(article), loadNeighbors(article)]);
     const hero = safeUrl(article.featured_image);
     const reading = article.reading_time || readingTime(article.content);
+    const bodyPreview = contentToPlainText(article.content, 400).toLowerCase();
+    const cleanExcerpt = (article.excerpt || '').trim().replace(/(?:\.\.\.|…)+$/, '').trim().toLowerCase();
+    const excerptRepeatsBody = !locked
+      && cleanExcerpt.length >= 20
+      && bodyPreview.startsWith(cleanExcerpt);
+    const showExcerpt = Boolean(article.excerpt) && !excerptRepeatsBody;
 
     if (shell) {
       shell.innerHTML = `
@@ -755,7 +761,7 @@ async function initArticle() {
           <header class="article-header">
             <p class="eyebrow">${article.category ? escapeHtml(article.category.name) : 'General'}</p>
             <h1>${escapeHtml(article.title)}</h1>
-            ${article.excerpt ? `<p class="article-excerpt">${escapeHtml(article.excerpt)}</p>` : ''}
+            ${showExcerpt ? `<p class="article-excerpt">${escapeHtml(article.excerpt)}</p>` : ''}
             <div class="article-byline">
               ${article.author_name ? `<span class="byline">By ${escapeHtml(article.author_name)}</span>` : ''}
               <time datetime="${escapeHtml(article.created_at || '')}">${escapeHtml(formatDate(article.created_at))}</time>

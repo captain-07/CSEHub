@@ -137,14 +137,13 @@ def article_reading_time(content):
 class ArticleListSerializer(serializers.ModelSerializer):
     category = CategorySerializer(read_only=True)
     tags = TagSerializer(many=True, read_only=True)
-    author_email = serializers.EmailField(source='author.email', read_only=True, default=None)
     author_name = serializers.SerializerMethodField()
     reading_time = serializers.SerializerMethodField()
 
     class Meta:
         model = Article
         fields = ['id', 'title', 'slug', 'excerpt', 'featured_image', 'video_url', 'category', 'tags',
-                  'author_name', 'author_email', 'reading_time',
+                  'author_name', 'reading_time',
                   'like_count', 'dislike_count', 'view_count',
                   'is_paid', 'price',
                   'is_published', 'is_featured', 'created_at', 'updated_at']
@@ -170,7 +169,6 @@ class ArticleDetailSerializer(serializers.ModelSerializer):
     category = CategorySerializer(read_only=True)
     tags = TagSerializer(many=True, read_only=True)
     code_snippets = CodeSnippetSerializer(many=True, read_only=True)
-    author_email = serializers.EmailField(source='author.email', read_only=True, default=None)
     author_name = serializers.SerializerMethodField()
     reading_time = serializers.SerializerMethodField()
     my_reaction = serializers.SerializerMethodField()
@@ -186,7 +184,7 @@ class ArticleDetailSerializer(serializers.ModelSerializer):
         model = Article
         fields = [
             'id', 'title', 'slug', 'excerpt', 'featured_image', 'video_url', 'content', 'category',
-            'tags', 'code_snippets', 'author_name', 'author_email', 'reading_time',
+            'tags', 'code_snippets', 'author_name', 'reading_time',
             'like_count', 'dislike_count', 'view_count', 'my_reaction', 'quiz_question_count',
             'is_paid', 'price', 'has_access',
             'is_published', 'is_featured', 'created_at', 'updated_at'

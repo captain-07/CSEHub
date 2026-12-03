@@ -6,8 +6,11 @@
 .hero {
   /* Was 5.7rem/4.3rem, which put the whole of the first article row under the
    * fold on a 1440×900 laptop. The breathing room is still there; it no longer
-   * costs the reader the content the page exists to show. */
-  padding: 4rem 0 3rem;
+   * costs the reader the content the page exists to show.
+   * Only top/bottom padding is set so `.container`'s horizontal padding is
+   * preserved on mobile viewports. */
+  padding-top: 4rem;
+  padding-bottom: 3rem;
 }
 
 .eyebrow {
@@ -49,7 +52,8 @@
 
 /* Features Grid */
 .features-section {
-  padding: 4rem 0;
+  padding-top: 4rem;
+  padding-bottom: 4rem;
   border-top: 1px solid var(--border);
   margin-top: 2rem;
 }
@@ -381,10 +385,16 @@
   transition: transform 0.4s ease;
 }
 
+/* Transparent diagrams (e.g. Wikimedia SVG/PNGs with black ink) become
+   unreadable on a dark surface, so give image card covers a soft light mat. */
+[data-theme='dark'] .article-card-media:not(.article-card-media-empty) {
+  background-color: #f4f6f4;
+}
+
 /* An untouched white-background diagram is the brightest thing on a dark page.
    A small deliberate dim keeps it in its place without inverting it. */
 [data-theme='dark'] .article-card-media img {
-  filter: brightness(0.88);
+  filter: brightness(0.92);
 }
 
 /* A card whose article has no cover still gets the media strip, so every card in
@@ -425,7 +435,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.3rem 0.6rem;
   color: var(--text-secondary);
   font-size: 0.76rem;
   margin-bottom: 0.65rem;
@@ -458,17 +468,11 @@
   color: var(--on-accent);
 }
 
-/* The separator lives on the item it introduces, not in a span of its own. A
-   standalone separator span is laid out before the item it belongs to, so when
-   the meta line wraps it is left dangling at the end of the previous line. As a
-   pseudo-element it travels with its item, and a wrapped line opens with it.
-   The tallies no longer live here: on a three-column grid the line went over and
-   wrapped to hold nothing but a lone tally, so they moved to `.card-foot`. */
-.card-meta time::before,
-.card-meta .card-reading-time::before {
-  content: '\00b7';
-  margin-right: 0.4rem;
-  color: var(--text-secondary);
+/* Keep date and reading time unbroken so wrapped meta rows stay tidy and never
+   leave a dangling separator at the start or end of a line. */
+.card-meta time,
+.card-meta .card-reading-time {
+  white-space: nowrap;
 }
 
 /* Card footer: engagement on the left, the read link on the right. The row was
@@ -500,7 +504,7 @@
   white-space: nowrap;
 }
 
-.card-stats .card-likes::before {
+.card-stats > :not(:first-child)::before {
   content: '\00b7';
   margin-right: 0.45rem;
   color: var(--text-secondary);
@@ -822,7 +826,8 @@
   /* The desktop hero's ~5.7rem of air above the headline is a quarter of a
    * phone screen, and it pushed the first article below the fold. */
   .hero {
-    padding: 2.5rem 0 2rem;
+    padding-top: 2.5rem;
+    padding-bottom: 2rem;
   }
   .filters {
     grid-template-columns: 1fr;
