@@ -1,6 +1,7 @@
 import { logoutUser } from './auth.js';
 import { initAuth, subscribeAuth } from './auth-state.js';
-import { escapeHtml, safeUrl } from './renderer.js';
+import { getArticles, normalizePage } from './api/articles.js';
+import { escapeHtml, formatPrice, safeUrl } from './renderer.js';
 import { initThemeToggle } from './theme.js';
 
 /**
@@ -59,7 +60,15 @@ export function initNavbar() {
       <a class="brand" href="index.html">
         <img class="brand-logo" src="logo.svg" alt="CSEHub" width="1939" height="811" />
       </a>
-      <button class="mobile-nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-haspopup="true" aria-controls="nav-menu">☰</button>
+      <div class="header-mobile-actions">
+        <button class="mobile-search-trigger" type="button" aria-label="Search articles" title="Search articles (Ctrl+K)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
+        <button class="mobile-nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-haspopup="true" aria-controls="nav-menu">☰</button>
+      </div>
       <nav aria-label="Primary navigation">
         <ul class="nav-menu" id="nav-menu"></ul>
       </nav>
@@ -67,6 +76,8 @@ export function initNavbar() {
 
   const menu = header.querySelector('#nav-menu');
   const toggle = header.querySelector('.mobile-nav-toggle');
+  const mobileSearchBtn = header.querySelector('.mobile-search-trigger');
+  mobileSearchBtn?.addEventListener('click', () => openSearchPalette());
 
   // Shared by the toggle, the outside-click handler and Escape: the menu is a
   // single open/close state, so its bookkeeping lives in one place.
@@ -135,6 +146,12 @@ export function initNavbar() {
 
 function initGlobalShortcuts() {
   document.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      openSearchPalette();
+      return;
+    }
+
     if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey) {
       const active = document.activeElement;
       const isEditable = active && (
@@ -148,13 +165,15 @@ function initGlobalShortcuts() {
       if (isEditable) return;
 
       const pageSearch = document.querySelector('.filters input[name="search"]');
-      const navSearch = document.querySelector('#nav-search-input');
-      const target = pageSearch || navSearch;
-      if (target) {
+      if (pageSearch) {
         event.preventDefault();
-        target.focus();
-        target.select?.();
+        pageSearch.focus();
+        pageSearch.select?.();
+        return;
       }
+
+      event.preventDefault();
+      openSearchPalette();
     } else if (event.key === 'Escape') {
       const active = document.activeElement;
       if (active && (active.id === 'nav-search-input' || active.name === 'search')) {
@@ -162,6 +181,139 @@ function initGlobalShortcuts() {
       }
     }
   });
+}
+
+let searchPaletteToken = 0;
+
+function openSearchPalette() {
+  let dialog = document.querySelector('#search-palette');
+  if (!dialog) {
+    dialog = document.createElement('dialog');
+    dialog.id = 'search-palette';
+    dialog.className = 'search-palette';
+    dialog.setAttribute('aria-label', 'Quick article search');
+    dialog.innerHTML = `
+      <div class="search-palette-inner">
+        <div class="search-palette-header">
+          <svg class="search-palette-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input class="search-palette-input" id="search-palette-input" type="search" placeholder="Search articles, algorithms, topics…" autocomplete="off" />
+          <button class="search-palette-close" type="button" aria-label="Close search">&times;</button>
+        </div>
+        <div class="search-palette-results" id="search-palette-results" role="listbox" aria-label="Search results">
+          <p class="search-palette-empty">Type to search across all CSEHub articles.</p>
+        </div>
+        <div class="search-palette-footer">
+          <span><kbd>↑</kbd> <kbd>↓</kbd> navigate · <kbd>Enter</kbd> open · <kbd>Esc</kbd> close</span>
+        </div>
+      </div>`;
+    document.body.appendChild(dialog);
+
+    const input = dialog.querySelector('#search-palette-input');
+    const resultsBox = dialog.querySelector('#search-palette-results');
+    const closeBtn = dialog.querySelector('.search-palette-close');
+    let timer = null;
+    let activeIndex = -1;
+
+    const closePalette = () => {
+      if (dialog.open) dialog.close();
+    };
+
+    closeBtn.addEventListener('click', closePalette);
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) closePalette();
+    });
+    dialog.addEventListener('close', () => {
+      clearTimeout(timer);
+      searchPaletteToken += 1;
+    });
+
+    const updateActiveItem = () => {
+      const items = [...resultsBox.querySelectorAll('.search-palette-item')];
+      items.forEach((item, index) => {
+        const selected = index === activeIndex;
+        item.classList.toggle('is-active', selected);
+        item.setAttribute('aria-selected', String(selected));
+        if (selected) item.scrollIntoView({ block: 'nearest' });
+      });
+    };
+
+    input.addEventListener('keydown', (event) => {
+      const items = [...resultsBox.querySelectorAll('.search-palette-item')];
+      if (event.key === 'ArrowDown' && items.length) {
+        event.preventDefault();
+        activeIndex = (activeIndex + 1) % items.length;
+        updateActiveItem();
+      } else if (event.key === 'ArrowUp' && items.length) {
+        event.preventDefault();
+        activeIndex = (activeIndex - 1 + items.length) % items.length;
+        updateActiveItem();
+      } else if (event.key === 'Enter') {
+        if (activeIndex >= 0 && items[activeIndex]) {
+          event.preventDefault();
+          items[activeIndex].click();
+        } else if (input.value.trim()) {
+          event.preventDefault();
+          window.location.href = `articles.html?search=${encodeURIComponent(input.value.trim())}`;
+        }
+      }
+    });
+
+    input.addEventListener('input', () => {
+      clearTimeout(timer);
+      const q = input.value.trim();
+      activeIndex = -1;
+      if (!q) {
+        searchPaletteToken += 1;
+        resultsBox.innerHTML = '<p class="search-palette-empty">Type to search across all CSEHub articles.</p>';
+        return;
+      }
+
+      resultsBox.innerHTML = '<p class="search-palette-empty">Searching…</p>';
+      timer = setTimeout(async () => {
+        const token = ++searchPaletteToken;
+        try {
+          const data = await getArticles({ search: q, page: 1 });
+          if (token !== searchPaletteToken) return;
+          const page = normalizePage(data);
+          const items = page.results.slice(0, 6);
+          if (!items.length) {
+            resultsBox.innerHTML = `<p class="search-palette-empty">No articles matching “${escapeHtml(q)}”.</p>`;
+            return;
+          }
+          resultsBox.innerHTML = `
+            ${items.map((article, idx) => {
+              const href = `article.html?slug=${encodeURIComponent(article.slug || article.id)}`;
+              const cat = article.category?.name || 'General';
+              const rt = article.reading_time || '';
+              const price = article.is_paid ? formatPrice(article.price) : '';
+              return `
+                <a class="search-palette-item" href="${href}" role="option" aria-selected="false" data-index="${idx}">
+                  <span class="search-palette-item-title">${escapeHtml(article.title)}</span>
+                  <span class="search-palette-item-meta">
+                    ${article.is_paid ? `<span class="search-palette-badge">${price ? escapeHtml(price) : 'Paid'}</span>` : ''}
+                    <span>${escapeHtml(cat)}</span>
+                    ${rt ? `<span>· ${escapeHtml(rt)}</span>` : ''}
+                  </span>
+                </a>`;
+            }).join('')}
+            <a class="search-palette-all" href="articles.html?search=${encodeURIComponent(q)}">
+              See all ${page.count} ${page.count === 1 ? 'result' : 'results'} in library →
+            </a>`;
+        } catch {
+          if (token !== searchPaletteToken) return;
+          resultsBox.innerHTML = `<p class="search-palette-empty">Search unavailable right now. Press Enter to search in the library.</p>`;
+        }
+      }, 240);
+    });
+  }
+
+  if (!dialog.open) dialog.showModal();
+  const input = dialog.querySelector('#search-palette-input');
+  input?.focus();
+  input?.select();
 }
 
 function initBackToTop() {

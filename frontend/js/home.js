@@ -91,8 +91,53 @@ async function loadCategories(container) {
   }
 }
 
+const READING_HISTORY_KEY = 'csehub-reading-history';
+
+function loadContinueReading() {
+  const section = document.querySelector('#continue-reading-section');
+  const listEl = document.querySelector('#continue-reading-list');
+  const clearBtn = document.querySelector('#continue-clear-btn');
+  if (!section || !listEl) return;
+
+  let items = [];
+  try {
+    const raw = JSON.parse(localStorage.getItem(READING_HISTORY_KEY) || '[]');
+    if (Array.isArray(raw)) items = raw.filter((item) => item && item.slug && item.title);
+  } catch {
+    items = [];
+  }
+
+  if (!items.length) {
+    section.hidden = true;
+    return;
+  }
+
+  section.hidden = false;
+  listEl.innerHTML = items.slice(0, 3).map((item) => {
+    const pct = Math.min(100, Math.max(0, Math.round(Number(item.percent) || 0)));
+    const href = `article.html?slug=${encodeURIComponent(item.slug)}`;
+    return `
+      <a class="continue-card" href="${href}">
+        <div class="continue-card-meta">
+          <span>${escapeHtml(item.category || 'Lesson')}</span>
+          <span>${pct >= 95 ? 'Finished' : `${pct}% read`}</span>
+        </div>
+        <h3 class="continue-card-title">${escapeHtml(item.title)}</h3>
+        <div class="continue-progress-track" aria-hidden="true">
+          <span class="continue-progress-fill" style="width: ${pct}%"></span>
+        </div>
+      </a>`;
+  }).join('');
+
+  clearBtn?.addEventListener('click', () => {
+    try { localStorage.removeItem(READING_HISTORY_KEY); } catch { /* ignore */ }
+    section.hidden = true;
+  });
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   initNavbar();
+  loadContinueReading();
 
   const featured = document.querySelector('#featured-articles');
   const recent = document.querySelector('#recent-articles');

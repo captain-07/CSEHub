@@ -15,6 +15,7 @@ import { initShare } from './share.js';
 import { showToast } from './toast.js';
 
 let updateReadingProgress = null;
+let readingProgressHook = null;
 
 /** Wire up the thin reading-progress bar that tracks scroll position. */
 function initReadingProgress() {
@@ -26,11 +27,55 @@ function initReadingProgress() {
     const progress = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
     bar.style.width = `${progress}%`;
     bar.setAttribute('aria-valuenow', String(Math.round(progress)));
+    if (readingProgressHook) readingProgressHook(progress);
   }
   updateReadingProgress = update;
   window.addEventListener('scroll', update, { passive: true });
   window.addEventListener('resize', update, { passive: true });
   update();
+}
+
+const READING_HISTORY_KEY = 'csehub-reading-history';
+
+function saveReadingHistory(article, percent) {
+  const slug = article?.slug || String(article?.id || '');
+  if (!slug || !article?.title) return;
+  try {
+    const raw = JSON.parse(localStorage.getItem(READING_HISTORY_KEY) || '[]');
+    const existing = Array.isArray(raw) ? raw.filter((item) => item && item.slug !== slug) : [];
+    existing.unshift({
+      slug,
+      title: article.title,
+      category: article.category?.name || 'Lesson',
+      percent: Math.min(100, Math.max(0, Math.round(percent))),
+    });
+    localStorage.setItem(READING_HISTORY_KEY, JSON.stringify(existing.slice(0, 3)));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+function initFloatingAskAi(article) {
+  if (document.querySelector('.floating-ask-ai')) return;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'floating-ask-ai';
+  btn.setAttribute('aria-label', 'Ask AI Assistant about this article');
+  btn.innerHTML = '<span aria-hidden="true">✨</span><span>Ask AI</span>';
+  document.body.appendChild(btn);
+
+  btn.addEventListener('click', () => {
+    openChatForArticle(article.slug || article.id, article.title, {
+      category: article.category?.name,
+    });
+  });
+
+  const onScroll = () => {
+    const scrollY = window.scrollY || document.documentElement.scrollTop;
+    btn.classList.toggle('is-visible', scrollY > 240);
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
 }
 
 /**
@@ -791,6 +836,7 @@ async function initArticle() {
                 <button class="reading-size-btn" type="button" data-size="large" aria-label="Large font size" title="Large text size">A+</button>
                 <button class="reading-size-btn" type="button" data-size="xlarge" aria-label="Extra large font size" title="Extra large text size">A++</button>
               </div>
+              ${!locked && reading ? '<span class="reading-time-left" id="reading-time-left" hidden></span>' : ''}
             </div>
           </header>
 
@@ -869,6 +915,28 @@ async function initArticle() {
         initQuiz(shell, article);
         recordViewOnce(article);
         initSelectionAi(shell, article);
+        initFloatingAskAi(article);
+
+        const totalMins = parseInt(String(reading || ''), 10) || 0;
+        const leftBadge = shell.querySelector('#reading-time-left');
+        let lastSavedPct = -1;
+        saveReadingHistory(article, 0);
+        readingProgressHook = (pct) => {
+          const rounded = Math.round(pct);
+          if (Math.abs(rounded - lastSavedPct) >= 5) {
+            lastSavedPct = rounded;
+            saveReadingHistory(article, rounded);
+          }
+          if (leftBadge && totalMins > 1) {
+            const minsLeft = Math.max(1, Math.ceil(totalMins * (1 - pct / 100)));
+            if (pct > 5 && pct < 95) {
+              leftBadge.textContent = `~${minsLeft} min left`;
+              leftBadge.hidden = false;
+            } else {
+              leftBadge.hidden = true;
+            }
+          }
+        };
 
         const askAiBtn = document.querySelector('#ask-ai-cta-btn');
         if (askAiBtn) {

@@ -68,8 +68,17 @@ function countMarkup(counts, categoryId) {
  * once (getAllPages) and tallied locally — one sequence of requests rather than
  * one request per category.
  */
+function skeletonCategoryMarkup(count = 6) {
+  return Array.from({ length: count }, () => `
+    <div class="skeleton-category-card" aria-hidden="true">
+      <div class="skeleton skeleton-title" style="width: 65%"></div>
+      <div class="skeleton skeleton-line" style="width: 40%"></div>
+      <div class="skeleton skeleton-line" style="width: 30%; margin-top: auto"></div>
+    </div>`).join('');
+}
+
 async function loadCategories() {
-  grid.innerHTML = '<div class="loading"><span class="loading-spinner"></span>Loading categories…</div>';
+  grid.innerHTML = skeletonCategoryMarkup(6);
 
   try {
     // The grid and its counts are independent requests, so they go out

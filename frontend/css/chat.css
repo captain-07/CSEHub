@@ -410,6 +410,10 @@ body.chat-open {
     right: -100%;
   }
 
+  .chat-input-area {
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  }
+
   .chat-form {
     flex-wrap: wrap;
   }
