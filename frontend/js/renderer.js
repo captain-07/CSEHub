@@ -196,7 +196,10 @@ export function snippetMarkup({ code = '', language = '' } = {}) {
   return `<section class="snippet">`
     + `<div class="snippet-bar">`
     + `<span class="snippet-lang">${escapeHtml(label || 'code')}</span>`
+    + `<div class="snippet-actions">`
+    + `<button class="snippet-ai-btn" type="button" data-code="${encodeURIComponent(text)}" data-lang="${escapeHtml(label || 'code')}" title="Ask the AI assistant to explain this snippet">✨ Ask AI</button>`
     + `<button class="copy-button" type="button" data-code="${encodeURIComponent(text)}">Copy code</button>`
+    + `</div>`
     + `</div>`
     + `<div class="snippet-body">${gutter}<pre><code${codeClass}>${escapeHtml(text)}</code></pre></div>`
     + `</section>`;

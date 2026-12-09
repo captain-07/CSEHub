@@ -40,8 +40,28 @@ function redirectIfSignedIn() {
   return true;
 }
 
+function applyRedirectContext() {
+  const params = new URLSearchParams(window.location.search);
+  const target = sanitizeRedirect(params.get('redirect'));
+  if (!target) return;
+
+  const subtitle = document.querySelector('.auth-header p');
+  if (!subtitle) return;
+
+  if (target.includes('article.html') || target.includes('/article')) {
+    subtitle.textContent = 'Sign in with Google to return to the article.';
+  } else if (target.includes('profile.html') || target.includes('/profile')) {
+    subtitle.textContent = 'Sign in with Google to view your profile and purchased lessons.';
+  } else if (target.includes('admin.html') || target.includes('/admin')) {
+    subtitle.textContent = 'Sign in with Google to open the publishing dashboard.';
+  } else {
+    subtitle.textContent = 'Sign in with Google to continue where you left off.';
+  }
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   initNavbar();
+  applyRedirectContext();
 
   await initAuth();
   subscribeAuth(() => {

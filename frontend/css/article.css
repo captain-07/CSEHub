@@ -113,8 +113,84 @@
   background-color: var(--accent-soft);
 }
 
-/* On narrow screens the sticky side TOC is dropped; articles read single
- * column again as they did before the TOC existed. */
+/* Hidden on desktop where the sticky side TOC is visible. */
+.article-toc-mobile {
+  display: none;
+  margin: 0 0 1.75rem;
+  background-color: var(--bg-secondary);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.article-toc-mobile-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1.1rem;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text-primary);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.article-toc-mobile-summary::-webkit-details-marker {
+  display: none;
+}
+
+.article-toc-mobile-summary::after {
+  content: '▾';
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  transition: transform 0.15s ease;
+}
+
+.article-toc-mobile[open] .article-toc-mobile-summary::after {
+  transform: rotate(180deg);
+}
+
+.article-toc-mobile-count {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.article-toc-mobile nav {
+  border-top: 1px solid var(--border);
+  padding: 0.5rem 0.85rem 0.85rem;
+}
+
+.article-toc-mobile ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.article-toc-mobile a {
+  display: block;
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.article-toc-mobile a:hover,
+.article-toc-mobile a:focus-visible {
+  color: var(--accent);
+  background-color: var(--accent-soft);
+}
+
+/* On narrow screens the sticky side TOC is dropped and the compact collapsible
+ * TOC above the body takes over. */
 @media (max-width: 1080px) {
   .article-shell.has-toc {
     grid-template-columns: minmax(0, 1fr);
@@ -129,6 +205,10 @@
 
   .article-toc {
     display: none;
+  }
+
+  .article-toc-mobile {
+    display: block;
   }
 }
 
@@ -589,6 +669,13 @@
   color: #6dbf8a;
 }
 
+.snippet-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.snippet-ai-btn,
 .copy-button {
   padding: 0.28rem 0.6rem;
   color: #c4d8cc;
@@ -605,10 +692,18 @@
   gap: 0.3rem;
 }
 
+.snippet-ai-btn:hover,
 .copy-button:hover {
   background-color: rgba(255, 255, 255, 0.07);
   border-color: #6dbf8a;
   color: #6dbf8a;
+}
+
+.snippet-ai-btn:focus-visible,
+.copy-button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+  border-color: #6dbf8a;
 }
 
 .copy-button.is-copied {

@@ -11,6 +11,7 @@
 
 import { friendlyError } from './api.js';
 import { getArticleQuiz, submitArticleQuiz } from './api/articles.js';
+import { openChatForArticle } from './chat.js';
 import { escapeHtml } from './renderer.js';
 
 // A fetch or grading response can land after the dialog has closed or a retry
@@ -88,6 +89,39 @@ export function initQuiz(shell, article) {
 
     // A click on the backdrop targets the dialog element itself.
     if (event.target === modal) closeQuiz();
+  });
+
+  // Keyboard shortcuts while answering: 1-4 picks an option, Enter advances
+  // when an option is selected (unless a button already owns Enter).
+  modal.addEventListener('keydown', (event) => {
+    if (!quizState || quizState.grading) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!panel.querySelector('.quiz-form')) return;
+
+    if (/^[1-4]$/.test(event.key)) {
+      const idx = Number(event.key) - 1;
+      const radios = [...panel.querySelectorAll('input[name="quiz-option"]')];
+      const radio = radios[idx];
+      if (!radio || radio.disabled) return;
+      event.preventDefault();
+      radio.checked = true;
+      radio.focus();
+      saveCurrentAnswer();
+      syncActions();
+      const error = panel.querySelector('[data-quiz-error]');
+      if (error) error.textContent = '';
+      return;
+    }
+
+    if (event.key === 'Enter' && document.activeElement?.tagName !== 'BUTTON') {
+      if (currentAnswer() === null) return;
+      event.preventDefault();
+      if (quizState.index < quizState.questions.length - 1) {
+        goToNextQuestion();
+      } else {
+        gradeQuiz();
+      }
+    }
   });
 
   panel.addEventListener('submit', (event) => {
@@ -187,6 +221,7 @@ function renderQuestion(errorMessage = '') {
           : '<button class="button button-primary" type="submit" data-quiz-submit>See score</button>'}
         <button class="button button-secondary" type="button" data-quiz-action="cancel">Cancel</button>
       </div>
+      <p class="quiz-keyboard-hint">Tip: press <kbd>1</kbd>–<kbd>4</kbd> to pick an answer, <kbd>Enter</kbd> to continue.</p>
     </form>`;
 
   panel.scrollTop = 0;
@@ -350,11 +385,14 @@ function renderResult(result) {
 
   const stripTrailingPeriod = (text) => String(text).trim().replace(/\.+$/, '');
 
+  const reviewItems = [];
   const review = (Array.isArray(result?.results) ? result.results : []).map((row) => {
     const question = byId.get(Number(row.question_id));
     const correct = Boolean(row.is_correct);
     const chosen = stripTrailingPeriod(optionText(question, row.chosen_option_id));
     const answer = stripTrailingPeriod(optionText(question, row.correct_option_id));
+    const itemIndex = reviewItems.length;
+    reviewItems.push({ prompt: question?.prompt || '', chosen, answer });
     return `
       <li class="quiz-result-item ${correct ? 'is-correct' : 'is-wrong'}">
         <p class="quiz-result-prompt">${escapeHtml(question?.prompt || `Question ${row.question_id}`)}</p>
@@ -366,6 +404,10 @@ function renderResult(result) {
         ${row.explanation
           ? `<p class="quiz-result-explanation">${escapeHtml(row.explanation)}</p>`
           : ''}
+        ${correct ? '' : `
+          <div class="quiz-result-actions">
+            <button class="quiz-ask-ai-btn" type="button" data-quiz-ask-ai="${itemIndex}">✨ Ask AI why</button>
+          </div>`}
       </li>`;
   }).join('');
 
@@ -380,6 +422,22 @@ function renderResult(result) {
         <button class="button button-secondary" type="button" data-quiz-action="cancel">Close</button>
       </div>
     </div>`;
+
+  const { article } = quizState;
+  panel.querySelectorAll('[data-quiz-ask-ai]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const item = reviewItems[Number(button.dataset.quizAskAi)];
+      if (!item) return;
+      const modal = panel.closest('dialog');
+      if (modal?.open) modal.close();
+      const question = `I missed this quiz question: "${item.prompt}". I answered "${item.chosen}", but the correct answer is "${item.answer}". Can you explain why?`;
+      openChatForArticle(article.slug || article.id, article.title, {
+        category: article.category?.name,
+        question: question.slice(0, 1000),
+        autoSend: true,
+      });
+    });
+  });
 
   panel.scrollTop = 0;
   panel.querySelector('.quiz-result-title')?.focus();

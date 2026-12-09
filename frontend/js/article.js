@@ -78,6 +78,30 @@ function initTableOfContents(shell) {
   articleEl.before(aside);
   shell.classList.add('has-toc');
 
+  // Compact collapsible TOC for tablet/mobile viewports where the side rail
+  // is hidden, placed right above the article body.
+  const mobileToc = document.createElement('details');
+  mobileToc.className = 'article-toc-mobile';
+  mobileToc.innerHTML = `
+    <summary class="article-toc-mobile-summary">
+      <span>On this page</span>
+      <span class="article-toc-mobile-count">${links.length} sections</span>
+    </summary>
+    <nav aria-label="On this page">
+      <ul>
+        ${links.map((link) => `<li><a href="#${link.id}">${escapeHtml(link.text)}</a></li>`).join('')}
+      </ul>
+    </nav>`;
+  mobileToc.addEventListener('click', (event) => {
+    const anchor = event.target.closest('a[href^="#"]');
+    if (!anchor) return;
+    mobileToc.open = false;
+    const targetId = anchor.getAttribute('href').slice(1);
+    const targetEl = document.getElementById(targetId);
+    if (targetEl) targetEl.focus({ preventScroll: true });
+  });
+  content.before(mobileToc);
+
   // Scroll-spy: highlight the last heading that has scrolled past the top of
   // the viewport, with an offset for the sticky navbar (76px) + progress bar.
   const navLinks = new Map(
@@ -288,6 +312,25 @@ function relatedMarkup(related) {
           .join('')}
       </div>
     </section>`;
+}
+
+function bindSnippetAiButtons(root, article) {
+  root.querySelectorAll('.snippet-ai-btn').forEach((button) => {
+    button.addEventListener('click', () => {
+      const rawCode = decodeURIComponent(button.dataset.code || '').trim();
+      const lang = (button.dataset.lang || 'code').trim();
+      if (!rawCode) return;
+      const snippetPreview = rawCode.length > 600
+        ? `${rawCode.slice(0, 600)}\n// ...`
+        : rawCode;
+      const question = `Explain how this ${lang} code works:\n\n\`\`\`${lang}\n${snippetPreview}\n\`\`\``;
+      openChatForArticle(article.slug || article.id, article.title, {
+        category: article.category?.name,
+        question: question.slice(0, 1000),
+        autoSend: true,
+      });
+    });
+  });
 }
 
 function bindCopyButtons(root) {
@@ -858,6 +901,7 @@ async function initArticle() {
         initPaywall(shell, article, paywallSignedIn);
       } else {
         bindCopyButtons(shell);
+        bindSnippetAiButtons(shell, article);
         enhanceCodeSnippets(shell);
         highlightSnippets(shell);
         initTableOfContents(shell);
