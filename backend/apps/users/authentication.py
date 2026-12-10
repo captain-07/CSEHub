@@ -17,26 +17,25 @@ class SupabaseJWTAuthenticationScheme(OpenApiAuthenticationExtension):
     renders without an "Authorize" button and every endpoint looks unauthenticated.
     """
 
-    target_class = 'apps.users.authentication.SupabaseJWTAuthentication'
-    name = 'supabaseJwtAuth'
+    target_class = "apps.users.authentication.SupabaseJWTAuthentication"
+    name = "supabaseJwtAuth"
 
     def get_security_definition(self, auto_schema):
         return {
-            'type': 'http',
-            'scheme': 'bearer',
-            'bearerFormat': 'JWT',
-            'description': (
-                'Supabase access token. Sign in with Google in the frontend and the '
-                'session token is sent as `Authorization: Bearer <token>`. Paste the '
-                'access token here to call protected endpoints.'
+            "type": "http",
+            "scheme": "bearer",
+            "bearerFormat": "JWT",
+            "description": (
+                "Supabase access token. Sign in with Google in the frontend and the "
+                "session token is sent as `Authorization: Bearer <token>`. Paste the "
+                "access token here to call protected endpoints."
             ),
         }
 
 
 class SupabaseJWTAuthentication(BaseAuthentication):
-
     def authenticate_header(self, request):
-        return 'Bearer'
+        return "Bearer"
 
     def authenticate(self, request):
         auth_header = request.headers.get("Authorization")
@@ -78,16 +77,22 @@ class SupabaseJWTAuthentication(BaseAuthentication):
             email = payload.get("email", "").strip().lower()
             if not email:
                 raise AuthenticationFailed("Token missing email")
-            metadata = payload.get('user_metadata') or {}
-            requested_name = metadata.get('user_name') or metadata.get('preferred_username')
-            superuser_email = getattr(settings, 'DJANGO_SUPERUSER_EMAIL', '').strip().lower()
+            metadata = payload.get("user_metadata") or {}
+            requested_name = metadata.get("user_name") or metadata.get(
+                "preferred_username"
+            )
+            superuser_email = (
+                getattr(settings, "DJANGO_SUPERUSER_EMAIL", "").strip().lower()
+            )
             is_admin_email = bool(superuser_email and email == superuser_email)
 
             defaults = {
                 "email": email,
                 "username": _available_username(requested_name or email, supabase_uid),
-                "display_name": metadata.get('full_name') or metadata.get('name') or (requested_name if requested_name != email else ''),
-                "avatar_url": metadata.get('avatar_url') or '',
+                "display_name": metadata.get("full_name")
+                or metadata.get("name")
+                or (requested_name if requested_name != email else ""),
+                "avatar_url": metadata.get("avatar_url") or "",
                 "is_staff": is_admin_email,
                 "is_superuser": is_admin_email,
             }
@@ -108,8 +113,10 @@ class SupabaseJWTAuthentication(BaseAuthentication):
                 elif not existing_by_email.supabase_uid:
                     user = existing_by_email
                     user.supabase_uid = supabase_uid
-                    user.save(update_fields=['supabase_uid'])
-                elif str(existing_by_email.supabase_uid) == str(supabase_uid):
+                    user.save(update_fields=["supabase_uid"])
+                elif str(existing_by_email.supabase_uid) == str(
+                    supabase_uid
+                ):  # pragma: no cover - defensive formatting branch
                     # Same identity under a differently-formatted UID string.
                     user = existing_by_email
                 else:
@@ -117,12 +124,12 @@ class SupabaseJWTAuthentication(BaseAuthentication):
                     # Creating a row now would violate the unique email constraint
                     # (or silently split the account when only the case differs).
                     raise AuthenticationFailed(
-                        'This email is already linked to another sign-in account'
+                        "This email is already linked to another sign-in account"
                     )
             if user.is_banned:
                 # Enforced on every request rather than only at sign-in: the
                 # ban must also stop a token that was issued before the ban.
-                raise AuthenticationFailed('This account has been banned')
+                raise AuthenticationFailed("This account has been banned")
             if not created:
                 # Supabase UID is the stable identity. Keep local email in sync if changed,
                 # but preserve user profile customizations (username, display_name, avatar_url).
@@ -130,18 +137,25 @@ class SupabaseJWTAuthentication(BaseAuthentication):
                 if is_admin_email and (not user.is_staff or not user.is_superuser):
                     user.is_staff = True
                     user.is_superuser = True
-                    changed_fields.extend(['is_staff', 'is_superuser'])
+                    changed_fields.extend(["is_staff", "is_superuser"])
                 if not user.username and requested_name:
-                    username = _available_username_for_user(requested_name, supabase_uid, user.pk)
+                    username = _available_username_for_user(
+                        requested_name, supabase_uid, user.pk
+                    )
                     user.username = username
-                    changed_fields.append('username')
-                if user.email != email and not User.objects.exclude(pk=user.pk).filter(email=email).exists():
+                    changed_fields.append("username")
+                if (
+                    user.email != email
+                    and not User.objects.exclude(pk=user.pk)
+                    .filter(email=email)
+                    .exists()
+                ):
                     user.email = email
-                    changed_fields.append('email')
-                avatar_url = metadata.get('avatar_url')
+                    changed_fields.append("email")
+                avatar_url = metadata.get("avatar_url")
                 if avatar_url and not user.avatar_url:
                     user.avatar_url = avatar_url
-                    changed_fields.append('avatar_url')
+                    changed_fields.append("avatar_url")
                 if changed_fields:
                     user.save(update_fields=changed_fields)
 
@@ -164,21 +178,32 @@ def _get_jwks_client(supabase_url):
 
 
 def _available_username(candidate, supabase_uid):
-    base = ''.join(char for char in str(candidate).split('@')[0] if char.isalnum() or char in '._-')[:141]
-    base = base or 'user'
+    base = "".join(
+        char for char in str(candidate).split("@")[0] if char.isalnum() or char in "._-"
+    )[:141]
+    base = base or "user"
     username = base
-    suffix = str(supabase_uid).replace('-', '')[:8]
+    suffix = str(supabase_uid).replace("-", "")[:8]
     if User.objects.filter(username=username).exists():
-        username = f'{base[:141]}_{suffix}'
+        username = f"{base[:141]}_{suffix}"
     return username
 
 
 def _available_username_for_user(candidate, supabase_uid, user_pk):
     username = _available_username(candidate, supabase_uid)
-    if username == str(candidate).split('@')[0][:141]:
+    if username == str(candidate).split("@")[0][:141]:
         return username
     # The requested username may already belong to the same user.
-    base = ''.join(char for char in str(candidate).split('@')[0] if char.isalnum() or char in '._-')[:141] or 'user'
-    if User.objects.filter(pk=user_pk, username=base).exists():
+    base = (
+        "".join(
+            char
+            for char in str(candidate).split("@")[0]
+            if char.isalnum() or char in "._-"
+        )[:141]
+        or "user"
+    )
+    if User.objects.filter(
+        pk=user_pk, username=base
+    ).exists():  # pragma: no cover - unreachable while username is blank
         return base
     return username

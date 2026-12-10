@@ -33,54 +33,58 @@ class _Probe(BaseModel):
 
 
 class Command(BaseCommand):
-    help = 'Probe a model for the capabilities the assistant depends on.'
+    help = "Probe a model for the capabilities the assistant depends on."
 
     def add_arguments(self, parser):
         parser.add_argument(
-            '--model',
+            "--model",
             default=settings.GEMINI_CHAT_MODEL,
-            help='Model id to probe (default: GEMINI_CHAT_MODEL).',
+            help="Model id to probe (default: GEMINI_CHAT_MODEL).",
         )
         parser.add_argument(
-            '--timeout',
+            "--timeout",
             type=int,
             default=30,
-            help='Seconds to allow each provider call.',
+            help="Seconds to allow each provider call.",
         )
 
     def handle(self, *args, **options):
-        model = options['model']
-        self.stdout.write(f'Probing {model}…\n')
+        model = options["model"]
+        self.stdout.write(f"Probing {model}…\n")
 
         checks = (
-            ('generation', self._check_generation),
-            ('system instruction', self._check_system_instruction),
-            ('streaming', self._check_streaming),
-            ('structured output', self._check_structured_output),
+            ("generation", self._check_generation),
+            ("system instruction", self._check_system_instruction),
+            ("streaming", self._check_streaming),
+            ("structured output", self._check_structured_output),
         )
 
         failed = []
         for name, check in checks:
             started = time.monotonic()
             try:
-                detail = check(model, options['timeout'])
+                detail = check(model, options["timeout"])
             except Exception as exc:
                 failed.append(name)
-                self.stdout.write(self.style.ERROR(
-                    f'  FAIL  {name} ({time.monotonic() - started:.1f}s): {exc}'
-                ))
+                self.stdout.write(
+                    self.style.ERROR(
+                        f"  FAIL  {name} ({time.monotonic() - started:.1f}s): {exc}"
+                    )
+                )
             else:
-                self.stdout.write(self.style.SUCCESS(
-                    f'  ok    {name} ({time.monotonic() - started:.1f}s): {detail}'
-                ))
+                self.stdout.write(
+                    self.style.SUCCESS(
+                        f"  ok    {name} ({time.monotonic() - started:.1f}s): {detail}"
+                    )
+                )
 
         if failed:
             raise CommandError(
-                'Missing capability: ' + ', '.join(failed) + '. '
-                'Keep the feature that needs it on a model that passes.'
+                "Missing capability: " + ", ".join(failed) + ". "
+                "Keep the feature that needs it on a model that passes."
             )
 
-        self.stdout.write(self.style.SUCCESS(f'\n{model} is usable for chat.'))
+        self.stdout.write(self.style.SUCCESS(f"\n{model} is usable for chat."))
 
     # -- checks -------------------------------------------------------------
 
@@ -90,53 +94,59 @@ class Command(BaseCommand):
 
     def _check_generation(self, model, timeout):
         llm = self._llm(model, timeout)
-        response = self._retry(lambda: llm.invoke(
-            [HumanMessage(content='Reply with the single word: ready.')]
-        ))
+        response = self._retry(
+            lambda: llm.invoke(
+                [HumanMessage(content="Reply with the single word: ready.")]
+            )
+        )
         text = self._text(response)
-        return f'replied {text[:40]!r}'
+        return f"replied {text[:40]!r}"
 
     def _check_system_instruction(self, model, timeout):
         llm = self._llm(model, timeout)
-        response = self._retry(lambda: llm.invoke([
-            SystemMessage(
-                content='You are a parrot. When asked for the code word, answer '
-                        'with exactly one word: pineapple.'
-            ),
-            HumanMessage(content='What is the code word?'),
-        ]))
-        text = self._text(response)
-        if 'pineapple' not in text.lower():
-            raise RuntimeError(
-                f'ignored the system instruction (said {text[:60]!r}); '
-                'set GEMINI_CHAT_SYSTEM_INSTRUCTION=False for this model'
+        response = self._retry(
+            lambda: llm.invoke(
+                [
+                    SystemMessage(
+                        content="You are a parrot. When asked for the code word, answer "
+                        "with exactly one word: pineapple."
+                    ),
+                    HumanMessage(content="What is the code word?"),
+                ]
             )
-        return 'honoured'
+        )
+        text = self._text(response)
+        if "pineapple" not in text.lower():
+            raise RuntimeError(
+                f"ignored the system instruction (said {text[:60]!r}); "
+                "set GEMINI_CHAT_SYSTEM_INSTRUCTION=False for this model"
+            )
+        return "honoured"
 
     def _check_streaming(self, model, timeout):
         llm = self._llm(model, timeout)
 
         def first_text():
-            for piece in llm.stream([HumanMessage(content='Count from one to three.')]):
+            for piece in llm.stream([HumanMessage(content="Count from one to three.")]):
                 text = chunk_text(piece)
                 if text.strip():
                     return text
-            raise RuntimeError('the stream produced no text')
+            raise RuntimeError("the stream produced no text")
 
-        return f'first chunk {self._retry(first_text)[:40]!r}'
+        return f"first chunk {self._retry(first_text)[:40]!r}"
 
     def _check_structured_output(self, model, timeout):
         llm = self._llm(model, timeout)
         result = self._retry(
             lambda: llm.with_structured_output(_Probe).invoke(
-                'Reply with answer set to the single word: ready.'
+                "Reply with answer set to the single word: ready."
             )
         )
         if not isinstance(result, _Probe):
             result = _Probe.model_validate(result)
         if not result.answer.strip():
-            raise RuntimeError('returned an empty structured response')
-        return f'answer={result.answer[:40]!r}'
+            raise RuntimeError("returned an empty structured response")
+        return f"answer={result.answer[:40]!r}"
 
     # -- helpers ------------------------------------------------------------
 
@@ -154,25 +164,36 @@ class Command(BaseCommand):
                 text = str(exc)
                 transient = any(
                     token in text
-                    for token in ('UNAVAILABLE', '503', '504', 'DEADLINE_EXCEEDED', 'timed out')
+                    for token in (
+                        "UNAVAILABLE",
+                        "503",
+                        "504",
+                        "DEADLINE_EXCEEDED",
+                        "timed out",
+                    )
                 )
                 if not transient or attempt == 2:
                     raise
                 time.sleep(2 * (attempt + 1))
-        raise AssertionError('unreachable')
+        raise AssertionError(
+            "unreachable"
+        )  # pragma: no cover - loop always returns or raises
 
     def _text(self, response):
-        content = getattr(response, 'content', response)
+        content = getattr(response, "content", response)
         if isinstance(content, str):
             text = content
         elif isinstance(content, list):
-            text = ''.join(
-                item if isinstance(item, str)
-                else item.get('text', '') if isinstance(item, dict) else ''
+            text = "".join(
+                item
+                if isinstance(item, str)
+                else item.get("text", "")
+                if isinstance(item, dict)
+                else ""
                 for item in content
             )
         else:
-            text = ''
+            text = ""
         if not text.strip():
-            raise LLMServiceError('the model returned an empty response')
+            raise LLMServiceError("the model returned an empty response")
         return text.strip()

@@ -1,0 +1,10 @@
+[run]
+source = apps, core
+omit =
+    */test_*.py
+    */tests.py
+    */migrations/*
+
+[report]
+show_missing = True
+fail_under = 100

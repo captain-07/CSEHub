@@ -19,122 +19,121 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 env = environ.Env()
-environ.Env.read_env(BASE_DIR / '.env')
+environ.Env.read_env(BASE_DIR / ".env")
 
-AUTH_USER_MODEL = 'users.User'
+AUTH_USER_MODEL = "users.User"
 
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-SUPABASE_URL = env('SUPABASE_URL', default='')
-DJANGO_SUPERUSER_EMAIL = env('DJANGO_SUPERUSER_EMAIL', default='')
+SUPABASE_URL = env("SUPABASE_URL", default="")
+DJANGO_SUPERUSER_EMAIL = env("DJANGO_SUPERUSER_EMAIL", default="")
 
 # A login session stays "active" while its browser heartbeat is this fresh.
 # The frontend pings every 10 minutes, so 30 minutes tolerates two missed beats
 # (a throttled background tab) without leaving a closed browser looking online.
-SESSION_ACTIVE_WINDOW_MINUTES = env.int('SESSION_ACTIVE_WINDOW_MINUTES', default=30)
+SESSION_ACTIVE_WINDOW_MINUTES = env.int("SESSION_ACTIVE_WINDOW_MINUTES", default=30)
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = env('SECRET_KEY')
+SECRET_KEY = env("SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = env.bool('DEBUG', default=False)
+DEBUG = env.bool("DEBUG", default=False)
 
-ALLOWED_HOSTS = env.list('ALLOWED_HOSTS', default=['127.0.0.1', 'localhost'])
-RENDER_EXTERNAL_HOSTNAME = env('RENDER_EXTERNAL_HOSTNAME', default='')
-if RENDER_EXTERNAL_HOSTNAME:
+ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["127.0.0.1", "localhost"])
+RENDER_EXTERNAL_HOSTNAME = env("RENDER_EXTERNAL_HOSTNAME", default="")
+if RENDER_EXTERNAL_HOSTNAME:  # pragma: no cover - deployment-environment branch
     ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
 
 
 # Application definition
 
 INSTALLED_APPS = [
-    'django.contrib.admin',
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
-    'django.contrib.sessions',
-    'django.contrib.messages',
-    'django.contrib.staticfiles',
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
     # Cloudinary — must follow staticfiles
-    'cloudinary',
-    'cloudinary_storage',
+    "cloudinary",
+    "cloudinary_storage",
     # added apps
-    'rest_framework',
-    'corsheaders',
-    'apps.articles',
-    'apps.users',
-    'apps.payments',
-
-    'apps.chatbot',
-    'django_filters',
-    'drf_spectacular',
+    "rest_framework",
+    "corsheaders",
+    "apps.articles",
+    "apps.users",
+    "apps.payments",
+    "apps.chatbot",
+    "django_filters",
+    "drf_spectacular",
 ]
 
 MIDDLEWARE = [
-    'corsheaders.middleware.CorsMiddleware',
-    'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware',
-    'django.contrib.sessions.middleware.SessionMiddleware',
-    'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-    'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'django.contrib.messages.middleware.MessageMiddleware',
-    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    "corsheaders.middleware.CorsMiddleware",
+    "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF = 'core.urls'
+ROOT_URLCONF = "core.urls"
 
 TEMPLATES = [
     {
-        'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
-        'APP_DIRS': True,
-        'OPTIONS': {
-            'context_processors': [
-                'django.template.context_processors.request',
-                'django.contrib.auth.context_processors.auth',
-                'django.contrib.messages.context_processors.messages',
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
             ],
         },
     },
 ]
 
-WSGI_APPLICATION = 'core.wsgi.application'
+WSGI_APPLICATION = "core.wsgi.application"
 
 
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
-TEST_DATABASE_URL = env('TEST_DATABASE_URL', default='')
-TESTING = 'test' in sys.argv
-DATABASE_URL = env('DATABASE_URL', default='')
+TEST_DATABASE_URL = env("TEST_DATABASE_URL", default="")
+TESTING = "test" in sys.argv
+DATABASE_URL = env("DATABASE_URL", default="")
 if TESTING and not TEST_DATABASE_URL:
     DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': ':memory:',
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": ":memory:",
         }
     }
-elif TEST_DATABASE_URL:
+elif TEST_DATABASE_URL:  # pragma: no cover - selected by deployment env
     DATABASES = {
-        'default': env.db('TEST_DATABASE_URL'),
+        "default": env.db("TEST_DATABASE_URL"),
     }
-elif DATABASE_URL:
+elif DATABASE_URL:  # pragma: no cover - selected by deployment env
     DATABASES = {
-        'default': env.db('DATABASE_URL'),
+        "default": env.db("DATABASE_URL"),
     }
-else:
+else:  # pragma: no cover - selected by deployment env
     DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.postgresql',
-            'NAME': env('DB_NAME'),
-            'USER': env('DB_USER'),
-            'PASSWORD': env('DB_PASSWORD'),
-            'HOST': env('DB_HOST'),
-            'PORT': env('DB_PORT'),
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": env("DB_NAME"),
+            "USER": env("DB_USER"),
+            "PASSWORD": env("DB_PASSWORD"),
+            "HOST": env("DB_HOST"),
+            "PORT": env("DB_PORT"),
         }
     }
 
@@ -143,16 +142,16 @@ else:
 
 AUTH_PASSWORD_VALIDATORS = [
     {
-        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
+        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
     },
     {
-        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
+        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
     },
 ]
 
@@ -160,9 +159,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/6.0/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = "en-us"
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = "UTC"
 
 USE_I18N = True
 
@@ -172,20 +171,22 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
-STATIC_URL = 'static/'
-STATIC_ROOT = BASE_DIR / 'staticfiles'
+STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 # Admin-uploaded article images. These are deliberately NOT part of STATIC_ROOT:
 # collectstatic/WhiteNoise never sees them, so /media/ is served by Django (see
 # core/urls.py). `API_PUBLIC_BASE_URL` pins the public origin for deployments
 # where the request host is not the address users browse to.
-MEDIA_URL = 'media/'
-MEDIA_ROOT = BASE_DIR / 'media'
-API_PUBLIC_BASE_URL = env('API_PUBLIC_BASE_URL', default='')
+MEDIA_URL = "media/"
+MEDIA_ROOT = BASE_DIR / "media"
+API_PUBLIC_BASE_URL = env("API_PUBLIC_BASE_URL", default="")
 
 STORAGES = {
-    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
-    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"
+    },
 }
 
 # --- Article image storage -------------------------------------------------
@@ -202,7 +203,7 @@ STORAGES = {
 # for the two Cloudinary defaults that have to be subclassed away there.
 #
 # See `apps.articles.media.ImageUploadView` for the only caller.
-USE_REMOTE_STORAGE = env.bool('USE_REMOTE_STORAGE', default=False)
+USE_REMOTE_STORAGE = env.bool("USE_REMOTE_STORAGE", default=False)
 
 # Largest single upload the *provider* will accept, 0 for no provider ceiling.
 # Our own limits in apps.articles.media are clamped against this so a file we
@@ -211,33 +212,37 @@ STORAGE_MAX_UPLOAD_BYTES = 0
 
 # Placeholders copied from .env.example, worth catching at startup rather than
 # later on an upload.
-_PLACEHOLDER_VALUES = {'', 'changeme'}
+_PLACEHOLDER_VALUES = {"", "changeme"}
 
 # Read unconditionally, not only when Cloudinary is active: cloudinary_storage
 # resolves these the moment its backend class is imported, and it raises a
 # generic ImproperlyConfigured if the dict is missing. Defining it here means
 # the specific message from the validation block below is what a developer sees.
 CLOUDINARY_STORAGE = {
-    'CLOUD_NAME': env('CLOUDINARY_CLOUD_NAME', default=''),
-    'API_KEY': env('CLOUDINARY_API_KEY', default=''),
-    'API_SECRET': env('CLOUDINARY_API_SECRET', default=''),
-    'SECURE': True,
-    'PREFIX': '',
+    "CLOUD_NAME": env("CLOUDINARY_CLOUD_NAME", default=""),
+    "API_KEY": env("CLOUDINARY_API_KEY", default=""),
+    "API_SECRET": env("CLOUDINARY_API_SECRET", default=""),
+    "SECURE": True,
+    "PREFIX": "",
 }
 
 if USE_REMOTE_STORAGE:
     for _name, _value in (
-        ('CLOUDINARY_CLOUD_NAME', CLOUDINARY_STORAGE['CLOUD_NAME']),
-        ('CLOUDINARY_API_KEY', CLOUDINARY_STORAGE['API_KEY']),
-        ('CLOUDINARY_API_SECRET', CLOUDINARY_STORAGE['API_SECRET']),
+        ("CLOUDINARY_CLOUD_NAME", CLOUDINARY_STORAGE["CLOUD_NAME"]),
+        ("CLOUDINARY_API_KEY", CLOUDINARY_STORAGE["API_KEY"]),
+        ("CLOUDINARY_API_SECRET", CLOUDINARY_STORAGE["API_SECRET"]),
     ):
-        if not _value or _value.lower() in _PLACEHOLDER_VALUES or _value.startswith('your-'):
+        if (  # pragma: no cover - startup guard
+            not _value
+            or _value.lower() in _PLACEHOLDER_VALUES
+            or _value.startswith("your-")
+        ):
             raise environ.ImproperlyConfigured(
-                f'{_name} is missing or still a placeholder. Copy the cloud name and '
-                'the API key pair from the Cloudinary console under Settings -> API '
-                'Keys, or set USE_REMOTE_STORAGE=False to use local filesystem storage.'
+                f"{_name} is missing or still a placeholder. Copy the cloud name and "
+                "the API key pair from the Cloudinary console under Settings -> API "
+                "Keys, or set USE_REMOTE_STORAGE=False to use local filesystem storage."
             )
-    STORAGES['default'] = {'BACKEND': 'apps.articles.storage.CloudinaryArticleStorage'}
+    STORAGES["default"] = {"BACKEND": "apps.articles.storage.CloudinaryArticleStorage"}
     # The Free plan rejects image uploads above 10 MB. Raising this costs money
     # (the next tier is 20 MB), so it is tied to the plan rather than assumed.
     STORAGE_MAX_UPLOAD_BYTES = 10 * 1024 * 1024
@@ -247,99 +252,99 @@ if USE_REMOTE_STORAGE:
 # Uploaded images are downscaled and re-encoded before storage. The reading
 # column is ~800px wide, so the default caps the long edge at 2x that.
 # See apps.articles.image_processing.
-IMAGE_MAX_DIMENSION = env.int('IMAGE_MAX_DIMENSION', default=1600)
-IMAGE_WEBP_QUALITY = env.int('IMAGE_WEBP_QUALITY', default=82)
-IMAGE_WEBP_METHOD = env.int('IMAGE_WEBP_METHOD', default=6)
-IMAGE_MIN_SAVINGS_RATIO = env.float('IMAGE_MIN_SAVINGS_RATIO', default=0.10)
+IMAGE_MAX_DIMENSION = env.int("IMAGE_MAX_DIMENSION", default=1600)
+IMAGE_WEBP_QUALITY = env.int("IMAGE_WEBP_QUALITY", default=82)
+IMAGE_WEBP_METHOD = env.int("IMAGE_WEBP_METHOD", default=6)
+IMAGE_MIN_SAVINGS_RATIO = env.float("IMAGE_MIN_SAVINGS_RATIO", default=0.10)
 
 CORS_ALLOWED_ORIGINS = [
     origin.strip()
-    for origin in env.list('CORS_ALLOWED_ORIGINS', default=['http://localhost:3000'])
+    for origin in env.list("CORS_ALLOWED_ORIGINS", default=["http://localhost:3000"])
     if origin.strip()
 ]
 
 CSRF_TRUSTED_ORIGINS = [
     origin.strip()
-    for origin in env.list('CSRF_TRUSTED_ORIGINS', default=['http://localhost:3000'])
+    for origin in env.list("CSRF_TRUSTED_ORIGINS", default=["http://localhost:3000"])
     if origin.strip()
 ]
 
 CORS_ALLOW_ALL_ORIGINS = DEBUG
 
-if not DEBUG:
+if not DEBUG:  # pragma: no cover - production-only security block
     # Render terminates SSL at the proxy/load balancer.
-    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     # A request that reaches Django without X-Forwarded-Proto=https is a
     # misconfiguration worth redirecting, or else plain HTTP is served. Defaults
     # on; set the env var to False for a non-proxied local run with DEBUG=False.
-    SECURE_SSL_REDIRECT = env.bool('SECURE_SSL_REDIRECT', default=True)
+    SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
 
 REST_FRAMEWORK = {
-    'DEFAULT_AUTHENTICATION_CLASSES': [
-        'apps.users.authentication.SupabaseJWTAuthentication',
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "apps.users.authentication.SupabaseJWTAuthentication",
     ],
-    'DEFAULT_PERMISSION_CLASSES': [
-        'rest_framework.permissions.IsAuthenticatedOrReadOnly',
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticatedOrReadOnly",
     ],
-    'DEFAULT_PAGINATION_CLASS':
-        'rest_framework.pagination.PageNumberPagination',
-    'PAGE_SIZE': 20,
-
-    'DEFAULT_FILTER_BACKENDS': [
-    'django_filters.rest_framework.DjangoFilterBackend',
-    'rest_framework.filters.SearchFilter',
-    'rest_framework.filters.OrderingFilter',
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 20,
+    "DEFAULT_FILTER_BACKENDS": [
+        "django_filters.rest_framework.DjangoFilterBackend",
+        "rest_framework.filters.SearchFilter",
+        "rest_framework.filters.OrderingFilter",
     ],
-    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
 
 SPECTACULAR_SETTINGS = {
-    'TITLE': 'CSEHub API',
-    'DESCRIPTION': 'Auto-generated API documentation for CSEHub.',
-    'VERSION': '1.0.0',
-    'SERVE_INCLUDE_SCHEMA': False,
+    "TITLE": "CSEHub API",
+    "DESCRIPTION": "Auto-generated API documentation for CSEHub.",
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
 }
 
 # RAG is an optional integration at Django startup.  Its commands and chat
 # endpoint provide a controlled error when these are not configured.
-PINECONE_API_KEY = env('PINECONE_API_KEY', default='')
-PINECONE_INDEX_NAME = env('PINECONE_INDEX_NAME', default='')
-GEMINI_API_KEY = env('GEMINI_API_KEY', default='')
+PINECONE_API_KEY = env("PINECONE_API_KEY", default="")
+PINECONE_INDEX_NAME = env("PINECONE_INDEX_NAME", default="")
+GEMINI_API_KEY = env("GEMINI_API_KEY", default="")
 # Chat model for the learning assistant. Google retires these aggressively: the
 # previous default, gemini-2.5-flash-lite, now answers 404 NOT_FOUND
 # ("no longer available to new users"), which surfaces as a 503 from the ask
 # endpoint. Override with GEMINI_MODEL when Google retires this one too.
-GEMINI_MODEL = env('GEMINI_MODEL', default='gemini-3.5-flash-lite')
+GEMINI_MODEL = env("GEMINI_MODEL", default="gemini-3.5-flash-lite")
 
 # Chat and quiz generation can run on different models, and usually should.
 # Chat is the high-volume reader endpoint, where the cheapest model that holds
 # a conversation wins. Quiz generation is an editor action that calls
 # `with_structured_output`, which Gemma-class models do not support — so it can
 # stay on a Gemini model while chat moves off one. Both default to GEMINI_MODEL.
-GEMINI_CHAT_MODEL = env('GEMINI_CHAT_MODEL', default=GEMINI_MODEL)
-GEMINI_QUIZ_MODEL = env('GEMINI_QUIZ_MODEL', default=GEMINI_MODEL)
+GEMINI_CHAT_MODEL = env("GEMINI_CHAT_MODEL", default=GEMINI_MODEL)
+GEMINI_QUIZ_MODEL = env("GEMINI_QUIZ_MODEL", default=GEMINI_MODEL)
 # Set False for a model that rejects a system instruction (Gemma does): the
 # assistant's rules are then folded into the human turn, which it follows less
 # reliably. `manage.py check_llm --model <id>` reports whether a model accepts
 # one, so this is decided by evidence rather than by family name.
-GEMINI_CHAT_SYSTEM_INSTRUCTION = env.bool('GEMINI_CHAT_SYSTEM_INSTRUCTION', default=True)
+GEMINI_CHAT_SYSTEM_INSTRUCTION = env.bool(
+    "GEMINI_CHAT_SYSTEM_INSTRUCTION", default=True
+)
 
 # Keep the vector index in step with published articles without paying for a
 # re-embedding on every save. The signals only queue an id after the saving
 # transaction commits, and `apps.chatbot.indexing` does the network work on a
 # background thread. Off under the test runner (where it would hit providers)
 # and a no-op when the Pinecone/Gemini settings above are absent.
-RAG_AUTO_INDEX = env.bool('RAG_AUTO_INDEX', default=not TESTING)
+RAG_AUTO_INDEX = env.bool("RAG_AUTO_INDEX", default=not TESTING)
 
 # The assistant is the only endpoint that spends money per request (a Gemini
 # call plus a Pinecone query), and the drawer is open to any signed-in account.
 # These are per-user ceilings: the burst window stops a scripted loop, the daily
 # window bounds what one account can cost. The two ask routes share both
 # counters. Raise them only alongside the provider plan.
-CHAT_THROTTLE_RATE = env('CHAT_THROTTLE_RATE', default='20/min')
-CHAT_THROTTLE_DAILY_RATE = env('CHAT_THROTTLE_DAILY_RATE', default='200/day')
+CHAT_THROTTLE_RATE = env("CHAT_THROTTLE_RATE", default="20/min")
+CHAT_THROTTLE_DAILY_RATE = env("CHAT_THROTTLE_DAILY_RATE", default="200/day")
 
 # --- Payments ---------------------------------------------------------------
 #
@@ -349,7 +354,6 @@ CHAT_THROTTLE_DAILY_RATE = env('CHAT_THROTTLE_DAILY_RATE', default='200/day')
 # credential. `RAZORPAY_WEBHOOK_SECRET` is a *different* value, set on the
 # endpoint when it is registered in the dashboard — Razorpay signs each delivery
 # with that secret, not with the API secret, so it has to be read separately.
-RAZORPAY_KEY_ID = env('RAZORPAY_KEY_ID', default='')
-RAZORPAY_KEY_SECRET = env('RAZORPAY_KEY_SECRET', default='')
-RAZORPAY_WEBHOOK_SECRET = env('RAZORPAY_WEBHOOK_SECRET', default='')
-
+RAZORPAY_KEY_ID = env("RAZORPAY_KEY_ID", default="")
+RAZORPAY_KEY_SECRET = env("RAZORPAY_KEY_SECRET", default="")
+RAZORPAY_WEBHOOK_SECRET = env("RAZORPAY_WEBHOOK_SECRET", default="")
