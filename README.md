@@ -747,6 +747,15 @@ SUPABASE_ANON_KEY = "sb_publishable_…"   // publishable / anon key only
 
 Never place the Supabase service-role key or the JWT secret in frontend code.
 
+Search metadata is part of the static site: `js/seo.js` writes each page's
+canonical URL and structured data, and `api/robots.js` / `api/sitemap.js` answer
+`/robots.txt` and `/sitemap.xml` through the rewrites in `frontend/vercel.json`.
+Setting the Vercel project root to `frontend/` is what makes those two functions
+reachable, and the sitemap reads the article list from `API_BASE_URL` at request
+time — no frontend redeploy is needed when an article is published. Submit the
+sitemap URL once in Google Search Console after the first deploy. See
+[`frontend/README.md`](frontend/README.md#search-engines) for the details.
+
 ---
 
 

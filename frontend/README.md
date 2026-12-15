@@ -135,6 +135,38 @@ data stream settings.
 GA4 sets cookies. If you serve readers in the EU/UK, you need a consent banner
 before this is lawful; none is included.
 
+## Search engines
+
+| Concern | Where it lives |
+| --- | --- |
+| Canonical, `og:url`, JSON-LD | `js/seo.js` (article metadata: `js/article.js`) |
+| Crawl rules | `api/robots.js` → `/robots.txt` |
+| URL list | `api/sitemap.js` → `/sitemap.xml` |
+| Social card | `og-image.png` (1200×630) |
+
+Every public page declares itself with `data-page` on `<body>` (`home`,
+`library`, `categories`, `article`); `seo.js` reads it and writes the page's
+canonical URL, `og:url` and structured data. Absolute URLs come from
+`location.origin` at run time, so the production domain, a preview deployment
+and `localhost:3000` are each canonical for themselves without configuration.
+
+`robots.txt` and `sitemap.xml` are Vercel Functions rather than files, because a
+static sitemap could only list the articles that existed on the last frontend
+deploy. They are reached through the rewrites in `vercel.json` and are written
+as CommonJS (this directory has no `package.json`, so `.js` is CommonJS here).
+That means **the Vercel project root must be `frontend/`**, the same requirement
+the rest of the site already has.
+
+The sitemap asks the API for articles; set `CSEHUB_API_BASE_URL` in the Vercel
+project to point it somewhere other than the deployed Render API.
+
+`login`, `profile`, `admin` and `404` are `noindex, nofollow` and are absent
+from the sitemap.
+
+After deploying, submit `https://<your-domain>/sitemap.xml` once in Google Search
+Console (and Bing Webmaster Tools) — `robots.txt` points at it, but a fresh
+property is not crawled until it is submitted.
+
 ## Supabase redirect URLs
 
 OAuth lands back on `index.html`. Add every frontend origin to

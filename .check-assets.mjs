@@ -52,9 +52,17 @@ for (const [c, files] of missing) console.log(`NO CSS  .${c}  <- ${[...files].jo
 const modules = walk('frontend/js');
 for (const file of pages.map((p) => join('frontend', p)).concat(modules)) {
   const label = file.split('\\').join('/');
-  for (const m of readFileSync(file, 'utf8').matchAll(/(?:href|src)="((?!https?:|#|mailto:)[^"]+)"/g)) {
+  const source = readFileSync(file, 'utf8');
+  // A canonical link names the page's own address, not a file to load — and it
+  // is extensionless by design under `cleanUrls`, so it must not be checked
+  // here as though it were an asset.
+  const canonicalHrefs = new Set(
+    [...source.matchAll(/<link[^>]+rel="canonical"[^>]+href="([^"]+)"/g)].map((m) => m[1])
+  );
+  for (const m of source.matchAll(/(?:href|src)="((?!https?:|#|mailto:)[^"]+)"/g)) {
     const ref = m[1];
     if (ref.includes('${')) continue;
+    if (canonicalHrefs.has(ref)) continue;
     if (!existsSync(join('frontend', ref.split('?')[0]))) {
       failures += 1;
       console.log(`MISSING ASSET ${label} -> ${ref}`);

@@ -3,8 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Browse CSEHub lessons by computer science subject and tag." />
-    <title>CSEHub — Categories</title>
+    <title>Browse Computer Science Topics | CSEHub</title>
+    <meta name="description" content="Every CSEHub subject in one place — data structures, algorithms, systems, databases and languages — grouped by topic so you can build a study path." />
+    <link rel="canonical" href="/categories" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="theme-color" content="#fbfaf6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#17211f" media="(prefers-color-scheme: dark)" />
 
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <!-- Theme bootstrap: runs before first paint so the initial render already
@@ -26,13 +30,26 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
+    <meta property="og:site_name" content="CSEHub" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Browse Computer Science Topics | CSEHub" />
+    <meta property="og:description" content="Every CSEHub subject in one place, grouped by topic so you can build a study path." />
+    <meta property="og:image" content="og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Browse Computer Science Topics | CSEHub" />
+    <meta name="twitter:description" content="Every CSEHub subject in one place, grouped by topic so you can build a study path." />
+    <meta name="twitter:image" content="og-image.png" />
+
     <link rel="stylesheet" href="css/reset.css" />
     <link rel="stylesheet" href="css/style.css" />
     <link rel="stylesheet" href="css/navbar.css" />
     <link rel="stylesheet" href="css/articles.css" />
   </head>
 
-  <body>
+  <body data-page="categories">
     <a class="skip-link" href="#app">Skip to content</a>
     <header class="site-header"></header>
 
@@ -58,13 +75,21 @@
     <footer class="site-footer">
       <div class="container">
         <span>CSEHub · Computer science, made clearer.</span>
-        <a href="articles.html">Browse all articles</a>
+        <!-- Static, crawlable navigation. The header nav is injected by
+             js/navbar.js, so a crawler that does not run JavaScript would
+             otherwise see exactly one link per page. -->
+        <nav class="footer-nav" aria-label="Footer">
+          <a href="index.html">Home</a>
+          <a href="articles.html">Articles</a>
+          <a href="categories.html">Categories</a>
+        </nav>
       </div>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2"></script>
     <!-- Google Analytics 4; decides for itself whether to load (js/config.js). -->
     <script type="module" src="js/analytics.js"></script>
+    <script type="module" src="js/seo.js"></script>
     <script type="module" src="js/categories.js"></script>
   </body>
 </html>

@@ -3,8 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="CSEHub — practical computer science articles on data structures, algorithms, systems, databases and languages, with runnable code examples." />
     <title>CSEHub — Learn Computer Science. Build Strong Foundations.</title>
+    <meta name="description" content="CSEHub — practical computer science articles on data structures, algorithms, systems, databases and languages, with runnable code examples." />
+    <link rel="canonical" href="/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="theme-color" content="#fbfaf6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#17211f" media="(prefers-color-scheme: dark)" />
 
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <!-- Theme bootstrap: runs before first paint so the initial render already
@@ -23,10 +27,21 @@
       })();
     </script>
 
-    <!-- Open Graph. js/article.js rewrites these for a single article page. -->
+    <!-- Open Graph + Twitter card. The relative image and the missing og:url are
+         made absolute by js/seo.js, which is what keeps this correct on the
+         production host, a preview deployment and localhost alike. -->
     <meta property="og:site_name" content="CSEHub" />
     <meta property="og:title" content="CSEHub — Learn Computer Science" />
     <meta property="og:type" content="website" />
+    <meta property="og:description" content="Practical computer science articles on data structures, algorithms, systems, databases and languages, with runnable code examples." />
+    <meta property="og:image" content="og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="CSEHub — Learn Computer Science" />
+    <meta name="twitter:description" content="Practical computer science articles on data structures, algorithms, systems, databases and languages, with runnable code examples." />
+    <meta name="twitter:image" content="og-image.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -37,7 +52,7 @@
     <link rel="stylesheet" href="css/navbar.css" />
     <link rel="stylesheet" href="css/articles.css" />
   </head>
-  <body>
+  <body data-page="home">
     <a class="skip-link" href="#app">Skip to content</a>
     <!-- Dynamically loaded header -->
     <header class="site-header"></header>
@@ -115,7 +130,14 @@
     <footer class="site-footer">
       <div class="container">
         <span>CSEHub · Computer science, made clearer.</span>
-        <a href="articles.html">Browse the library</a>
+        <!-- Static, crawlable navigation. The header nav is injected by
+             js/navbar.js, so a crawler that does not run JavaScript would
+             otherwise see exactly one link per page. -->
+        <nav class="footer-nav" aria-label="Footer">
+          <a href="index.html">Home</a>
+          <a href="articles.html">Articles</a>
+          <a href="categories.html">Categories</a>
+        </nav>
       </div>
     </footer>
 
@@ -124,6 +146,7 @@
     
     <!-- Google Analytics 4; decides for itself whether to load (js/config.js). -->
     <script type="module" src="js/analytics.js"></script>
+    <script type="module" src="js/seo.js"></script>
     <script type="module" src="js/home.js"></script>
   </body>
 </html>

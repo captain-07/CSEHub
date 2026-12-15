@@ -3,8 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Browse the CSEHub library of computer science articles — data structures, algorithms, systems, databases and languages." />
-    <title>CSEHub — Articles</title>
+    <title>Computer Science Articles &amp; Tutorials | CSEHub</title>
+    <meta name="description" content="Browse every CSEHub lesson: data structures, algorithms, big-O, systems, databases and programming languages. Filter by subject or topic, or search the library." />
+    <link rel="canonical" href="/articles" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="theme-color" content="#fbfaf6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#17211f" media="(prefers-color-scheme: dark)" />
 
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <!-- Theme bootstrap: runs before first paint so the initial render already
@@ -26,16 +30,38 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
+    <meta property="og:site_name" content="CSEHub" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Computer Science Articles &amp; Tutorials | CSEHub" />
+    <meta property="og:description" content="Browse every CSEHub lesson by subject or topic, or search the library." />
+    <meta property="og:image" content="og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Computer Science Articles &amp; Tutorials | CSEHub" />
+    <meta name="twitter:description" content="Browse every CSEHub lesson by subject or topic, or search the library." />
+    <meta name="twitter:image" content="og-image.png" />
+
     <link rel="stylesheet" href="css/reset.css" />
     <link rel="stylesheet" href="css/style.css" />
     <link rel="stylesheet" href="css/navbar.css" />
     <link rel="stylesheet" href="css/articles.css" />
   </head>
-  <body>
+  <body data-page="library">
     <a class="skip-link" href="#app">Skip to content</a>
     <header class="site-header"></header>
 
     <main id="app">
+      <!-- The page's only heading, and the only one it has before the first
+           fetch lands. The rendered results line stays a <p>, because
+           "17 articles" is a count, not the page's subject. -->
+      <header class="library-header container">
+        <p class="eyebrow">The library</p>
+        <h1>Computer science articles</h1>
+        <p>Every lesson on CSEHub, in one place — filter by subject or topic, or search for what you are revising.</p>
+      </header>
+
       <section class="container library-view">
         <!-- Filters. The controls update the URL, which is the single source of
              truth for this view, so any result set can be shared or bookmarked. -->
@@ -88,7 +114,14 @@
     <footer class="site-footer">
       <div class="container">
         <span>CSEHub · Computer science, made clearer.</span>
-        <a href="articles.html">Browse the library</a>
+        <!-- Static, crawlable navigation. The header nav is injected by
+             js/navbar.js, so a crawler that does not run JavaScript would
+             otherwise see exactly one link per page. -->
+        <nav class="footer-nav" aria-label="Footer">
+          <a href="index.html">Home</a>
+          <a href="articles.html">Articles</a>
+          <a href="categories.html">Categories</a>
+        </nav>
       </div>
     </footer>
 
@@ -98,6 +131,7 @@
     <!-- Load page controllers -->
     <!-- Google Analytics 4; decides for itself whether to load (js/config.js). -->
     <script type="module" src="js/analytics.js"></script>
+    <script type="module" src="js/seo.js"></script>
     <script type="module" src="js/articles.js"></script>
   </body>
 </html>

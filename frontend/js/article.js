@@ -13,6 +13,7 @@ import { buyArticle } from './payments.js';
 import { initPdfDownload } from './download.js';
 import { initShare } from './share.js';
 import { showToast } from './toast.js';
+import { absoluteUrl, breadcrumbData, setCanonical, setMeta, setStructuredData } from './seo.js';
 
 let updateReadingProgress = null;
 let readingProgressHook = null;
@@ -269,50 +270,108 @@ async function loadRelated(article) {
   }
 }
 
-/** Keeps the tab title, description and social preview in step with the article. */
+/** The address this article is canonical at, whatever host or `.html` the reader arrived on. */
+function canonicalUrlFor(article) {
+  const url = new URL(window.location.href);
+  url.pathname = url.pathname.replace(/\.html$/, '');
+  url.search = '';
+  url.hash = '';
+  if (article.slug) url.searchParams.set('slug', article.slug);
+  return url.toString();
+}
+
+/**
+ * Keeps the tab title, description, social preview and structured data in step
+ * with the article.
+ *
+ * Everything here runs after the fetch, so a crawler that does not execute
+ * JavaScript sees the shell's generic metadata. That is the cost of a
+ * dependency-free client; the sitemap is how those crawlers still find the
+ * article URLs.
+ */
 function applyDocumentMeta(article) {
   const title = `${article.title} — CSEHub`;
   document.title = title;
 
-  const setMeta = (nameOrProperty, value, isProperty = false) => {
-    const attr = isProperty ? 'property' : 'name';
-    let tag = document.querySelector(`meta[${attr}="${nameOrProperty}"]`);
-    if (!tag && value) {
-      tag = document.createElement('meta');
-      tag.setAttribute(attr, nameOrProperty);
-      document.head.appendChild(tag);
-    }
-    if (tag && value) tag.setAttribute('content', value);
-  };
-
-  const excerpt = article.excerpt || contentToPlainText(article.content, 160);
+  // A locked article whose author wrote no excerpt has no body to fall back on
+  // (the server withheld it), and an empty description is worse than a short
+  // generic one.
+  const excerpt = (article.excerpt || contentToPlainText(article.content, 160)).trim()
+    || `${article.title} — a computer science lesson on CSEHub.`;
   const image = safeUrl(article.featured_image);
+  const absoluteImage = image ? new URL(image, window.location.origin).toString() : '';
+  // A page with no cover still needs an absolute social image: the markup ships
+  // a site-relative default, and a scraper does not resolve one.
+  const socialImage = absoluteImage || absoluteUrl('og-image.png');
+  const canonical = canonicalUrlFor(article);
+  // A paid article whose body was withheld is the only page that is not fully
+  // readable; `has_access` is the server's answer, so it is the one to publish.
+  const locked = Boolean(article.is_paid) && !article.has_access;
 
   setMeta('description', excerpt);
-  setMeta('og:site_name', 'CSEHub', true);
-  setMeta('og:title', title, true);
-  setMeta('og:type', 'article', true);
-  setMeta('og:description', excerpt, true);
-  if (image) setMeta('og:image', image, true);
+  setMeta('og:site_name', 'CSEHub', { property: true });
+  setMeta('og:title', title, { property: true });
+  setMeta('og:type', 'article', { property: true });
+  setMeta('og:description', excerpt, { property: true });
+  setMeta('og:url', canonical, { property: true });
+  setMeta('og:image', socialImage, { property: true });
+  setMeta('og:image:alt', article.title, { property: true });
+  if (article.created_at) setMeta('article:published_time', article.created_at, { property: true });
+  if (article.updated_at) setMeta('article:modified_time', article.updated_at, { property: true });
 
   // Twitter / X cards
-  setMeta('twitter:card', image ? 'summary_large_image' : 'summary');
+  setMeta('twitter:card', 'summary_large_image');
   setMeta('twitter:title', title);
   setMeta('twitter:description', excerpt);
-  if (image) setMeta('twitter:image', image);
+  setMeta('twitter:image', socialImage);
 
-  // Canonical link
-  let canonical = document.querySelector('link[rel="canonical"]');
-  if (!canonical) {
-    canonical = document.createElement('link');
-    canonical.setAttribute('rel', 'canonical');
-    document.head.appendChild(canonical);
+  setCanonical(canonical);
+
+  const keywords = (article.tags || []).map((tag) => tag.name).filter(Boolean);
+  const post = {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
+    url: canonical,
+    // Google truncates anything past 110 characters, and a headline that
+    // disagrees with the visible <h1> is a structured-data warning.
+    headline: article.title.slice(0, 110),
+    description: excerpt,
+    inLanguage: 'en',
+    datePublished: article.created_at,
+    dateModified: article.updated_at || article.created_at,
+    author: article.author_name
+      ? { '@type': 'Person', name: article.author_name }
+      : { '@type': 'Organization', name: 'CSEHub', url: absoluteUrl('/') },
+    publisher: { '@type': 'Organization', name: 'CSEHub', url: absoluteUrl('/') },
+    // The paywall guidelines: the page is public, its body is not. The CSS
+    // selector has to name the element that holds the withheld part.
+    isAccessibleForFree: !locked,
+  };
+  if (absoluteImage) post.image = [absoluteImage];
+  if (article.category?.name) post.articleSection = article.category.name;
+  if (keywords.length) post.keywords = keywords.join(', ');
+  if (locked) {
+    post.hasPart = {
+      '@type': 'WebPageElement',
+      isAccessibleForFree: false,
+      cssSelector: '.paywall',
+    };
   }
-  const canonicalUrl = new URL(window.location.href);
-  canonicalUrl.search = '';
-  canonicalUrl.hash = '';
-  if (article.slug) canonicalUrl.searchParams.set('slug', article.slug);
-  canonical.setAttribute('href', canonicalUrl.toString());
+  setStructuredData('seo-article', post);
+
+  const crumbs = [
+    { name: 'Home', path: '/' },
+    { name: 'Articles', path: '/articles' },
+  ];
+  if (article.category) {
+    crumbs.push({
+      name: article.category.name,
+      path: `/articles?category=${encodeURIComponent(article.category.slug)}`,
+    });
+  }
+  crumbs.push({ name: article.title, path: canonical });
+  setStructuredData('seo-breadcrumb', breadcrumbData(crumbs));
 }
 
 function relatedMarkup(related) {
@@ -753,6 +812,10 @@ async function initArticle() {
   const shell = document.querySelector('#article-shell');
 
   if (!articleKey) {
+    // A bare `/article` is not an article. Keeping it indexable would publish a
+    // second, empty page under the same template as every real one.
+    document.title = 'Article not found — CSEHub';
+    setMeta('robots', 'noindex, follow');
     if (shell) shell.innerHTML = emptyState('Article Not Found', 'No valid article slug or ID was provided in the URL.');
     return;
   }
@@ -950,6 +1013,10 @@ async function initArticle() {
     console.error('Failed to fetch article details:', error);
     if (!shell) return;
     if (error instanceof ApiError && error.status === 404) {
+      // The address no longer holds an article, so it must not stay indexable
+      // under a generic "Article — CSEHub" title.
+      document.title = 'Article not found — CSEHub';
+      setMeta('robots', 'noindex, follow');
       shell.innerHTML = emptyState('Article Not Found', 'This article may have been unpublished or removed.');
       return;
     }

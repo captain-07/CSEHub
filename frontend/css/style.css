@@ -235,6 +235,14 @@ code, pre, kbd, samp {
   color: var(--accent);
 }
 
+/* Site-wide footer links. The header navigation is built by js/navbar.js at run
+ * time, so these are the only internal links a non-JavaScript crawler follows. */
+.footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+
 /* Buttons */
 .button {
   display: inline-flex;
@@ -377,6 +385,10 @@ code, pre, kbd, samp {
 }
 
 .skeleton-line-title { height: 1.1rem; }
+
+/* The category cards' title placeholder. It had no rule at all, so it collapsed
+ * to zero height and the card showed only its two lines. */
+.skeleton-title { height: 1.15rem; }
 
 .skeleton-line-1 { width: 35%; }
 .skeleton-line-2 { width: 60%; }
