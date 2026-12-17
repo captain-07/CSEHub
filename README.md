@@ -358,11 +358,11 @@ docker compose -f docker-compose.yml up --build
 | Source                                  | Carries                          | Examples                                                                                  |
 | --------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------- |
 | `backend/.env` (via `env_file`)          | Secrets, passed through untouched | `SECRET_KEY`, `SUPABASE_URL`, `CLOUDINARY_*`, `PINECONE_*`, `GEMINI_*`                     |
-| `environment:` in `docker-compose.yml`   | Deployment topology              | `DATABASE_URL`, `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, `DEBUG`, `SECURE_SSL_REDIRECT`    |
+| `environment:` in `docker-compose.yml`   | Deployment topology              | `DATABASE_URL`, `PORT`, `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, `DEBUG`, `SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE` |
 
-The `environment:` block wins over `backend/.env`, deliberately: that is what points the app at the `db` service and at `http://localhost:3000`, and `SECURE_SSL_REDIRECT` is `False` because nothing terminates TLS in front of the stack. Set `USE_REMOTE_STORAGE=False` in `backend/.env` to keep uploaded images in the `media-data` volume instead of Cloudinary.
+The `environment:` block wins over `backend/.env`, deliberately: that is what points the app at the `db` service and at `http://localhost:3000`, pins Gunicorn to container port 8000 for the healthcheck and port mapping, and disables TLS-only behaviour (`SECURE_SSL_REDIRECT`, secure session/CSRF cookies) because nothing terminates TLS in front of the stack. Set those three to `True` when a TLS proxy sits in front. Set `USE_REMOTE_STORAGE=False` in `backend/.env` to keep uploaded images in the `media-data` volume instead of Cloudinary.
 
-Ports and credentials are overridable: `BACKEND_PORT`, `FRONTEND_PORT`, and `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD`.
+`backend/.env` is optional to Compose (`required: false`) so the files parse without it, but the backend still needs `SECRET_KEY` (and `SUPABASE_URL`) to boot — copy `backend/.env.example` first. Ports and credentials are overridable: `BACKEND_PORT`, `FRONTEND_PORT`, and `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD`. Two caveats when overriding: changing `FRONTEND_PORT` also requires setting `CORS_ALLOWED_ORIGINS`/`CSRF_TRUSTED_ORIGINS`, and the frontend defaults its local API base to `http://127.0.0.1:8000`, so a different `BACKEND_PORT` (or serving the stack under a non-localhost hostname, which falls back to the deployed Render API) needs `window.CSEHUB_API_BASE_URL` set in the page. On a Linux host the dev override mounts `backend/` from your checkout while the container runs as UID 10001, so ensure `backend/staticfiles/` is writable or run the production-shaped stack instead.
 
 ### Entrypoint
 

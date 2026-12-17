@@ -30,20 +30,28 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    # Missing on a fresh clone; the topology below still makes the stack usable.
+    # Missing on a fresh clone. Compose can still parse this file, but the
+    # backend itself needs SECRET_KEY (and SUPABASE_URL for signed-in features),
+    # so copy backend/.env.example first as the README instructs.
     env_file:
       - path: ./backend/.env
         required: false
     environment:
       # --- topology (overrides a same-named key in backend/.env) --------------
       DATABASE_URL: postgresql://${POSTGRES_USER:-csehub}:${POSTGRES_PASSWORD:-csehub}@db:5432/${POSTGRES_DB:-csehub}
+      # Pin the listening port inside the container so the healthcheck below and
+      # the 8000:8000 mapping cannot drift if backend/.env sets PORT.
+      PORT: "8000"
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
       CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
       DEBUG: ${DEBUG:-False}
       # Nothing terminates TLS in front of this stack, so Django must not try to
-      # redirect to HTTPS. Set True once a proxy handles the certificates.
+      # redirect to HTTPS or mark session/CSRF cookies Secure (browsers refuse
+      # to send those over HTTP). Set all three True behind a TLS proxy.
       SECURE_SSL_REDIRECT: ${SECURE_SSL_REDIRECT:-False}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-False}
+      CSRF_COOKIE_SECURE: ${CSRF_COOKIE_SECURE:-False}
       # Sample content is opt-in; see docker/docker-entrypoint.sh.
       SEED_ON_START: ${SEED_ON_START:-false}
     ports:

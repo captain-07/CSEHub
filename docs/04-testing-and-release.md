@@ -242,7 +242,7 @@ Automated tests cannot see a layout, hear a screen reader, or complete a real ca
 | Environment | Backend | Database | Frontend | Images |
 | :--- | :--- | :--- | :--- | :--- |
 | Local dev | `runserver` (`DEBUG=True`) | local PostgreSQL, or SQLite for tests | `python -m http.server` on `frontend/` | `backend/media/` (`USE_REMOTE_STORAGE=False`) |
-| Docker dev | `docker compose up` → `runserver` + autoreload + seeding | `postgres:16-alpine` | nginx `:8080` | local volume |
+| Docker dev | `docker compose up` → `runserver` + autoreload + seeding | `postgres:16-alpine` | nginx `:3000` | local volume |
 | Docker prod-shaped | `docker compose -f docker-compose.yml up` → Gunicorn | `postgres:16-alpine` | nginx | local volume or Cloudinary |
 | Render + Vercel | Gunicorn via `Procfile` | managed PostgreSQL (`DATABASE_URL`) | Vercel static | Cloudinary (`USE_REMOTE_STORAGE=True`) |
 
@@ -277,7 +277,7 @@ Because the site is static and the API is cross-origin, `ALLOWED_HOSTS`, `CORS_A
 | :--- | :--- | :--- |
 | `db` | `postgres:16-alpine` | database with a health check |
 | `backend` | built from `Dockerfile` | entrypoint migrates, optionally seeds, then execs Gunicorn |
-| `frontend` | `nginx:1.27-alpine` | serves `frontend/` and proxies `/api/` |
+| `frontend` | `nginx:1.27-alpine` | serves `frontend/` on `:3000`; browser calls the API cross-origin on `:8000` |
 
 `docker/docker-entrypoint.sh` migrates but **never seeds** unless `SEED_ON_START=true`. `.dockerignore` excludes `backend/.env`, so secrets enter only through `env_file` or the platform environment. The Dockerfile strips CR from the entrypoint (`sed -i 's/\r$//'`) because the repo is developed on Windows and a CRLF checkout would break the `#!/bin/sh` shebang.
 
@@ -303,7 +303,7 @@ Because the site is static and the API is cross-origin, `ALLOWED_HOSTS`, `CORS_A
 | `DATABASE_URL` **or** `DB_*` | yes | `ImproperlyConfigured` at import |
 | `DEBUG` | no (default `False`) | — |
 | `ALLOWED_HOSTS` | prod | `400` on the deployed hostname |
-| `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS`, `SECURE_SSL_REDIRECT` | prod | browser blocks the API |
+| `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS`, `SECURE_SSL_REDIRECT`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE` | prod | browser blocks the API; secure cookies require HTTPS (compose opts out for plain HTTP) |
 | `SESSION_ACTIVE_WINDOW_MINUTES` | no (30) | — |
 | `USE_REMOTE_STORAGE` + `CLOUDINARY_*` | prod | local disk; uploads vanish on redeploy |
 | `IMAGE_MAX_DIMENSION`, `IMAGE_WEBP_QUALITY`, `IMAGE_WEBP_METHOD`, `IMAGE_MIN_SAVINGS_RATIO` | no | documented defaults |

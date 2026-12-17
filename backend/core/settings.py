@@ -278,8 +278,11 @@ if not DEBUG:  # pragma: no cover - production-only security block
     # misconfiguration worth redirecting, or else plain HTTP is served. Defaults
     # on; set the env var to False for a non-proxied local run with DEBUG=False.
     SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)
-    SESSION_COOKIE_SECURE = True
-    CSRF_COOKIE_SECURE = True
+    # Secure cookies are only sent over HTTPS, so a plain-HTTP stack (Docker
+    # Compose) opts out of these alongside the redirect. Defaults stay True for
+    # Render and any TLS-terminated deployment.
+    SESSION_COOKIE_SECURE = env.bool("SESSION_COOKIE_SECURE", default=True)
+    CSRF_COOKIE_SECURE = env.bool("CSRF_COOKIE_SECURE", default=True)
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
