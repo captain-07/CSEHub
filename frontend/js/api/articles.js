@@ -96,6 +96,41 @@ export async function uploadImage(file) {
 }
 
 /**
+ * Uploads a PDF attachment for an Editor.js PDF block.
+ *
+ * Resolves to `{ url, name, size }`: the reader-facing card shows the filename
+ * the editor chose and the stored byte count, while the URL is what the block
+ * persists and `renderer.js` links to. The browser still never receives a
+ * storage credential.
+ */
+const MAX_PDF_BYTES = 10 * 1024 * 1024;
+
+export async function uploadPdf(file) {
+  if (!file) {
+    throw new ApiError('Choose a PDF file to upload.', 0);
+  }
+  const looksPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+  if (!looksPdf) {
+    throw new ApiError('Only PDF files can be uploaded.', 0);
+  }
+  if (file.size > MAX_PDF_BYTES) {
+    throw new ApiError(
+      `That PDF is ${(file.size / (1024 * 1024)).toFixed(1)} MB. PDF files must be 10 MB or smaller.`,
+      0,
+    );
+  }
+
+  const form = new FormData();
+  form.append('file', file);
+  const payload = await apiFetch('/uploads/pdfs/', { method: 'POST', body: form, timeout: 120_000 });
+  return {
+    url: payload?.url || '',
+    name: file.name || payload?.name || 'document.pdf',
+    size: Number(payload?.size) || Number(file.size) || 0,
+  };
+}
+
+/**
  * Pushes an article's content into the vector store for the AI assistant.
  *
  * Embedding every chunk and writing the vectors is slower than an ordinary API

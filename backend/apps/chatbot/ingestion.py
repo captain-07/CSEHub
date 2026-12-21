@@ -107,6 +107,13 @@ def article_content_to_text(content) -> str:
             caption = _strip_inline_html(data.get('caption') or data.get('text') or '')
             if caption:
                 lines.append(f"{kind}: {caption}")
+        elif kind == 'pdf':
+            file = data.get('file') if isinstance(data.get('file'), dict) else {}
+            label = _strip_inline_html(
+                data.get('caption') or file.get('name') or data.get('name')
+            )
+            if label:
+                lines.append(f"pdf: {label}")
     return '\n\n'.join(line for line in lines if line.strip())
 
 

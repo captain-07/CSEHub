@@ -38,6 +38,7 @@ import { CodeBlockTool,
 } from './frontend/js/editor-tools/code-block.js';
 
 import { LinkBlockTool, normalizeLinkBlockData } from './frontend/js/editor-tools/link-block.js';
+import { PdfBlockTool, normalizePdfBlockData } from './frontend/js/editor-tools/pdf-block.js';
 
 import {
   ListBlockTool, normalizeListBlockData, toLegacyListData, fromLegacyListData,
@@ -66,7 +67,7 @@ const SUPPORTED_IN_BACKEND = (() => {
   const source = readFileSync('backend/apps/articles/models.py', 'utf8');
   const block = source.match(/SUPPORTED_BLOCK_TYPES\s*=\s*\(([^)]*)\)/s);
   if (!block) return null;
-  return [...block[1].matchAll(/'([^']+)'/g)].map((match) => match[1]);
+  return [...block[1].matchAll(/['"]([^'"]+)['"]/g)].map((match) => match[1]);
 })();
 
 section('registry <-> backend allow-list');
@@ -99,8 +100,8 @@ for (const [blockType, expected] of Object.entries(EXPECTED_GLOBALS)) {
   const tool = EDITOR_TOOLS.find((entry) => entry.blockType === blockType);
   check(`${blockType} expects window.${expected}`, tool?.globalName === expected, `got ${tool?.globalName}`);
 }
-check('code and linkTool are local tools with no CDN global',
-  ['code', 'linkTool'].every((blockType) => {
+check('code, linkTool and pdf are local tools with no CDN global',
+  ['code', 'linkTool', 'pdf'].every((blockType) => {
     const tool = EDITOR_TOOLS.find((entry) => entry.blockType === blockType);
     return tool?.source === 'local' && tool?.globalName === null;
   }));
@@ -128,11 +129,11 @@ check(
 check('built-in paragraph is always available', resolved.available.has('paragraph'));
 check(
   'local tools are available without any CDN script',
-  resolved.available.has('code') && resolved.available.has('linkTool'),
+  resolved.available.has('code') && resolved.available.has('linkTool') && resolved.available.has('pdf'),
 );
 check(
   'local tools expose an Editor.js class',
-  typeof CodeBlockTool === 'function' && typeof LinkBlockTool === 'function',
+  typeof CodeBlockTool === 'function' && typeof LinkBlockTool === 'function' && typeof PdfBlockTool === 'function',
 );
 
 section('availability is compared against the stored document');
@@ -148,6 +149,7 @@ const FULL_DOCUMENT = {
     { type: 'image', data: { file: { url: 'https://example.com/a.png' }, caption: 'Fig' } },
     { type: 'delimiter', data: {} },
     { type: 'linkTool', data: { url: 'https://example.com', text: 'Link' } },
+    { type: 'pdf', data: { file: { url: 'https://example.com/notes.pdf', name: 'notes.pdf', size: 2048 }, caption: 'Handout' } },
   ],
 };
 const EVERYTHING = new Set([...BUILT_IN_BLOCK_TYPES, ...SUPPORTED_BLOCK_TYPES]);
@@ -168,7 +170,7 @@ section('save safety: an unavailable tool can never silently drop a block');
 // stored article contains both. Editor.js would drop them from save() output.
 const partial = new Set(['paragraph', 'header', 'quote', 'delimiter', 'image']);
 check('unsupported types are detected',
-  unsupportedBlockTypes(FULL_DOCUMENT, partial).join(',') === 'code,linkTool,list',
+  unsupportedBlockTypes(FULL_DOCUMENT, partial).join(',') === 'code,linkTool,list,pdf',
   unsupportedBlockTypes(FULL_DOCUMENT, partial).join(','));
 
 let thrown = null;
@@ -179,7 +181,7 @@ try {
 }
 check('the guard throws instead of allowing a lossy save', thrown instanceof UnsupportedBlocksError);
 check('the error names every offending block type',
-  thrown instanceof UnsupportedBlocksError && thrown.blockTypes.join(',') === 'code,linkTool,list',
+  thrown instanceof UnsupportedBlocksError && thrown.blockTypes.join(',') === 'code,linkTool,list,pdf',
   thrown?.blockTypes?.join(','));
 check('the error message is readable', /Cannot save this article safely/.test(thrown?.message || ''));
 
@@ -239,6 +241,11 @@ check('an ordered stored block stays ordered when the editor does not change it'
 check("the editor's current style wins over the stored one (so a toggle survives)",
   fromLegacyListData({ style: 'ordered', items: ['a'] }, { style: 'unordered', items: [{ content: 'a' }] }).style === 'ordered');
 
+// renderer.js validates a link against `window.location.origin`, so the Node
+// harness needs that one property. Set it only after the CDN availability
+// checks above, which must run with no `window` at all.
+globalThis.window = { location: { origin: 'https://csehub.example' } };
+
 section('renderer compatibility (frontend/js/renderer.js)');
 const renderedCode = renderArticleContent({
   blocks: [{ type: 'code', data: { code: "print('hello')", language: 'python' } }],
@@ -275,6 +282,51 @@ check('url and text are preserved',
 check('missing text falls back to the url, matching the renderer',
   normalizeLinkBlockData({ url: 'https://example.com' }).text === 'https://example.com');
 check('a bare url string does not throw', normalizeLinkBlockData('https://example.com').url === '');
+
+section('pdf block round trip and rendering');
+const pdfData = { file: { url: 'https://example.com/notes.pdf', name: 'notes.pdf', size: 2048 }, caption: 'Handout' };
+const normalizedPdf = normalizePdfBlockData(pdfData);
+check('pdf file metadata is read from the nested shape',
+  normalizedPdf.url === 'https://example.com/notes.pdf'
+    && normalizedPdf.name === 'notes.pdf'
+    && normalizedPdf.size === 2048
+    && normalizedPdf.caption === 'Handout');
+check('a legacy flat pdf block still normalises',
+  normalizePdfBlockData({ url: 'https://example.com/a.pdf', name: 'a.pdf' }).url === 'https://example.com/a.pdf');
+check('a pdf block with junk data does not throw',
+  normalizePdfBlockData(null).url === '' && normalizePdfBlockData('nope').name === '');
+const pdfTool = new PdfBlockTool({ data: pdfData });
+const pdfSaved = pdfTool.save();
+check('pdf save returns the nested file shape and caption',
+  pdfSaved.file.url === pdfData.file.url
+    && pdfSaved.file.name === pdfData.file.name
+    && pdfSaved.file.size === pdfData.file.size
+    && pdfSaved.caption === 'Handout',
+  JSON.stringify(pdfSaved));
+check('unexpected keys on a pdf block survive a save',
+  new PdfBlockTool({ data: { ...pdfData, note: 'keep me' } }).save().note === 'keep me');
+const renderedPdf = renderArticleContent({ blocks: [{ type: 'pdf', data: pdfSaved }] });
+check('a stored pdf block renders an attachment card with a link',
+  /class="article-pdf-card"/.test(renderedPdf)
+    && /href="https:\/\/example\.com\/notes\.pdf"/.test(renderedPdf)
+    && /notes\.pdf/.test(renderedPdf)
+    && /Open PDF/.test(renderedPdf),
+  renderedPdf);
+check('pdf filename and caption are escaped',
+  (() => {
+    const html = renderArticleContent({
+      blocks: [{ type: 'pdf', data: {
+        file: { url: 'https://example.com/a.pdf', name: '<img src=x onerror=1>.pdf' },
+        caption: '<b>bold</b>',
+      } }],
+    });
+    return html.includes('&lt;img src=x onerror=1&gt;.pdf') && html.includes('&lt;b&gt;bold&lt;/b&gt;');
+  })());
+check('a pdf block with an unsafe URL renders no attachment',
+  (() => {
+    const html = renderArticleContent({ blocks: [{ type: 'pdf', data: { file: { url: 'javascript:alert(1)' } } }] });
+    return !html.includes('article-pdf') && !html.includes('javascript:');
+  })());
 
 section('syntax highlighting wiring (frontend/js/renderer.js)');
 // The grammar has to reach the DOM as a class, otherwise highlight.js is never

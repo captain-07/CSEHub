@@ -544,6 +544,69 @@
   font-style: italic;
 }
 
+/* ── PDF attachment block ────────────────────────────────────── */
+.article-pdf {
+  margin: var(--space-md) 0;
+}
+
+.article-pdf-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-secondary);
+  box-shadow: 0 4px 16px rgba(var(--shade-rgb), 0.06);
+}
+
+.article-pdf-badge {
+  flex: none;
+  padding: 0.3rem 0.55rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--accent-soft);
+  color: var(--accent-strong);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.article-pdf-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.article-pdf-title {
+  color: var(--text-primary);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.article-pdf-meta {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.article-pdf-link {
+  flex: none;
+  color: var(--accent-strong);
+  font-weight: 700;
+  font-size: var(--text-sm);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.article-pdf-link:hover {
+  text-decoration: underline;
+}
+
+.article-pdf-caption {
+  text-align: left;
+}
+
 /* External links */
 .article-link a {
   color: var(--accent);

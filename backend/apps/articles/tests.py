@@ -466,6 +466,10 @@ class ArticleAPITests(APITestCase):
             {'type': 'image', 'data': {'file': {'url': 'https://example.com/a.png'}, 'caption': 'Fig'}},
             {'type': 'delimiter', 'data': {}},
             {'type': 'linkTool', 'data': {'url': 'https://example.com', 'text': 'Link'}},
+            {'type': 'pdf', 'data': {
+                'file': {'url': 'https://example.com/notes.pdf', 'name': 'notes.pdf', 'size': 2048},
+                'caption': 'Handout',
+            }},
         ]
         self.assertEqual(
             {block['type'] for block in blocks},

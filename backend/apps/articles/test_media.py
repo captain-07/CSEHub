@@ -6,6 +6,8 @@ from unittest.mock import patch
 from urllib.parse import urljoin
 
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase, override_settings
 from rest_framework.test import APITestCase
@@ -219,6 +221,105 @@ class ImageUploadTests(APITestCase):
         # 4 MB of local headroom, but the provider allows 512 bytes.
         self.assertEqual(response.status_code, 413, response.data)
         self.assertIn('512', str(response.data))
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp(), STORAGES=LOCAL_STORAGE_STORAGES)
+class PdfUploadTests(APITestCase):
+    """The PDF attachment endpoint follows the image upload contract."""
+
+    PDF_BYTES = b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n"
+
+    def setUp(self):
+        self.staff = get_user_model().objects.create_user(
+            email="staff@example.com",
+            username="staff",
+            password="password",
+            is_staff=True,
+        )
+        self.user = get_user_model().objects.create_user(
+            email="user@example.com", username="user", password="password"
+        )
+
+    def upload(self, name="notes.pdf", content_type="application/pdf", body=None):
+        body = self.PDF_BYTES if body is None else body
+        return self.client.post(
+            "/api/uploads/pdfs/",
+            {"file": SimpleUploadedFile(name, body, content_type=content_type)},
+            format="multipart",
+        )
+
+    def test_anonymous_and_normal_users_cannot_upload(self):
+        self.assertEqual(self.upload().status_code, 401)
+        self.client.force_authenticate(self.user)
+        self.assertEqual(self.upload().status_code, 403)
+
+    def test_staff_upload_returns_an_absolute_pdf_url(self):
+        self.client.force_authenticate(self.staff)
+        response = self.upload(name="Most Important Questions.pdf")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertTrue(response.data["url"].startswith("http"), response.data["url"])
+        self.assertIn("/media/articles/", response.data["url"])
+        self.assertTrue(response.data["url"].endswith(".pdf"))
+        self.assertEqual(response.data["size"], len(self.PDF_BYTES))
+
+    def test_client_filename_is_not_reused(self):
+        self.client.force_authenticate(self.staff)
+        response = self.upload(name="../../etc/passwd.pdf")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertNotIn("..", response.data["name"])
+
+    def test_a_non_pdf_is_refused(self):
+        self.client.force_authenticate(self.staff)
+        self.assertEqual(
+            self.upload(
+                name="page.png", content_type="image/png", body=PdfUploadTests.PDF_BYTES
+            ).status_code,
+            415,
+        )
+
+    def test_a_renamed_non_pdf_is_refused_by_the_header_check(self):
+        self.client.force_authenticate(self.staff)
+        response = self.upload(body=b"<html>not a pdf</html>")
+        self.assertEqual(response.status_code, 415, response.data)
+        self.assertIn("not a valid PDF", str(response.data))
+
+    def test_generic_content_type_uses_the_pdf_filename_fallback(self):
+        self.client.force_authenticate(self.staff)
+        response = self.upload(
+            name="notes.pdf",
+            content_type="application/octet-stream",
+            body=self.PDF_BYTES,
+        )
+        self.assertEqual(response.status_code, 201, response.data)
+
+    def test_generic_content_type_with_a_non_pdf_filename_is_refused(self):
+        self.client.force_authenticate(self.staff)
+        response = self.upload(
+            name="notes.txt", content_type="application/octet-stream"
+        )
+        self.assertEqual(response.status_code, 415)
+
+    def test_missing_file_is_a_bad_request(self):
+        self.client.force_authenticate(self.staff)
+        response = self.client.post("/api/uploads/pdfs/", {}, format="multipart")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("file", response.data)
+
+    @override_settings(STORAGE_MAX_UPLOAD_BYTES=16)
+    def test_provider_ceiling_limits_the_pdf_upload(self):
+        self.client.force_authenticate(self.staff)
+        response = self.upload()
+        self.assertEqual(response.status_code, 413, response.data)
+        self.assertIn("16 bytes", str(response.data))
+
+    @patch(
+        "apps.articles.media.default_storage.save",
+        side_effect=ValidationError("rejected"),
+    )
+    def test_a_storage_rejection_becomes_a_400(self, save):
+        self.client.force_authenticate(self.staff)
+        response = self.upload()
+        self.assertEqual(response.status_code, 400)
 
 
 class PublicUrlTests(SimpleTestCase):
@@ -462,6 +563,27 @@ class CloudinaryPublicIdTests(SimpleTestCase):
         self.assertEqual(
             storage.url('articles/abc.webp'), storage.url('articles/abc')
         )
+
+    def test_pdf_is_a_raw_asset_with_its_extension_kept(self):
+        storage = self._storage()
+        self.assertEqual(storage._get_resource_type("articles/notes.pdf"), "raw")
+        self.assertEqual(storage._get_resource_type("articles/notes.webp"), "image")
+        self.assertEqual(
+            storage.url("articles/notes.pdf"),
+            "https://res.cloudinary.com/demo/raw/upload/articles/notes.pdf",
+        )
+
+    def test_pdf_upload_uses_the_raw_resource_type_and_full_public_id(self):
+        storage = self._storage()
+        with patch(
+            "cloudinary.uploader.upload",
+            return_value={"public_id": "articles/notes.pdf"},
+        ) as upload:
+            saved = storage._save("articles/notes.pdf", ContentFile(b"%PDF-1.4"))
+
+        self.assertEqual(saved, "articles/notes.pdf")
+        self.assertEqual(upload.call_args.kwargs["resource_type"], "raw")
+        self.assertEqual(upload.call_args.kwargs["public_id"], "articles/notes.pdf")
 
     def test_folder_prefix_is_not_applied(self):
         """`PREFIX` defaults to MEDIA_URL; settings pins it to '' so public ids

@@ -61,6 +61,23 @@ def strip_extension(name: str) -> str:
 class CloudinaryArticleStorage(MediaCloudinaryStorage):
     """Public, unsigned, extension-free public ids."""
 
+    # PDFs are served as raw assets: Cloudinary otherwise treats a PDF as an
+    # image resource (page previews, transformations) and may refuse delivery
+    # unless the account has PDF delivery enabled. Raw files keep the extension
+    # in their public id, unlike images whose Cloudinary format is implied.
+    RAW_EXTENSIONS = frozenset({'.pdf'})
+
+    def _is_raw(self, name: str) -> bool:
+        return (
+            posixpath.splitext(self._normalise_name(name))[1].lower()
+            in self.RAW_EXTENSIONS
+        )
+
+    def _get_resource_type(self, name):
+        if self._is_raw(name):
+            return 'raw'
+        return super()._get_resource_type(name)
+
     def public_id_for(self, name: str) -> str:
         """The public id a file uploaded as `name` is stored under.
 
@@ -68,7 +85,12 @@ class CloudinaryArticleStorage(MediaCloudinaryStorage):
         do — otherwise migrated images land in a different folder from uploads
         made after the switch, and the two never agree on a delivery URL.
         """
-        return strip_extension(self._prepend_prefix(self._normalise_name(name)))
+        normalised = self._prepend_prefix(self._normalise_name(name))
+        if self._is_raw(name):
+            # A raw asset's extension is part of its public id and its URL;
+            # stripping it would produce a 404.
+            return normalised
+        return strip_extension(normalised)
 
     def _save(self, name, content):
         # `public_id` is set explicitly rather than relying on `use_filename`,

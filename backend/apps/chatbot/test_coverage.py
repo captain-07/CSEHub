@@ -389,6 +389,24 @@ class IngestionCoverageTests(TestCase):
     def test_strip_inline_html_rejects_non_text(self):
         self.assertEqual(ingestion._strip_inline_html(None), "")
 
+    def test_media_blocks_contribute_their_labels_to_retrieval_text(self):
+        content = {
+            "blocks": [
+                {
+                    "type": "pdf",
+                    "data": {
+                        "file": {
+                            "url": "https://example.com/notes.pdf",
+                            "name": "notes.pdf",
+                        },
+                        "caption": "Important questions",
+                    },
+                }
+            ]
+        }
+
+        self.assertIn("Important questions", ingestion.article_content_to_text(content))
+
     def test_content_to_text_reads_raw_blocks(self):
         content = {"blocks": [{"type": "raw", "data": {"html": "<b>hello</b>"}}]}
 

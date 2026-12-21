@@ -236,6 +236,29 @@ class ArticlePdfRenderingTests(APITestCase):
 
         self.assertIn('Still readable', self.story_text())
 
+    def test_a_pdf_attachment_is_listed_with_its_link(self):
+        self.article.content = {
+            "blocks": [
+                {
+                    "type": "pdf",
+                    "data": {
+                        "file": {
+                            "url": "https://example.com/notes.pdf",
+                            "name": "notes.pdf",
+                            "size": 2048,
+                        },
+                        "caption": "Important questions",
+                    },
+                }
+            ]
+        }
+
+        text = self.story_text()
+
+        self.assertIn("notes.pdf", text)
+        self.assertIn("https://example.com/notes.pdf", text)
+        self.assertIn("Important questions", text)
+
     def test_a_legacy_markdown_body_is_still_readable(self):
         self.article.content = '# Heading\n\nFirst paragraph.\n\nSecond paragraph.'
 

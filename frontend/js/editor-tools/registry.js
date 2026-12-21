@@ -21,6 +21,7 @@
 import { CodeBlockTool } from './code-block.js';
 import { LinkBlockTool } from './link-block.js';
 import { ListBlockTool } from './list-block.js';
+import { PdfBlockTool } from './pdf-block.js';
 
 /**
  * Mirrors SUPPORTED_BLOCK_TYPES in backend/apps/articles/models.py — the
@@ -35,6 +36,7 @@ export const SUPPORTED_BLOCK_TYPES = Object.freeze([
   'image',
   'delimiter',
   'linkTool',
+  'pdf',
 ]);
 
 /** Editor.js supplies `paragraph` itself, so it is never "missing". */
@@ -121,6 +123,19 @@ export const EDITOR_TOOLS = Object.freeze([
     load: () => LinkBlockTool,
     configure: (Tool) => ({ class: Tool }),
   },
+  {
+    blockType: 'pdf',
+    label: 'PDF',
+    // Local tool: uploads through our API and keeps the filename/size for the
+    // reader's attachment card, which no CDN tool would store.
+    source: 'local',
+    globalName: null,
+    load: () => PdfBlockTool,
+    configure: (Tool, { pdfToolConfig }) => ({
+      class: Tool,
+      config: pdfToolConfig || {},
+    }),
+  },
 ]);
 
 /** True when every supported block type has a tool configured for it. */
@@ -136,7 +151,7 @@ export function registryCoversSupportedBlockTypes() {
  *   `tools` is what Editor.js accepts, `available` the block types that can be
  *   round-tripped, and `missing` everything the panel must warn about.
  */
-export function resolveEditorTools({ imageToolConfig } = {}) {
+export function resolveEditorTools({ imageToolConfig, pdfToolConfig } = {}) {
   const tools = {};
   const available = new Set(BUILT_IN_BLOCK_TYPES);
   const missing = [];
@@ -159,7 +174,7 @@ export function resolveEditorTools({ imageToolConfig } = {}) {
       continue;
     }
 
-    tools[definition.blockType] = definition.configure(loaded, { imageToolConfig });
+    tools[definition.blockType] = definition.configure(loaded, { imageToolConfig, pdfToolConfig });
     available.add(definition.blockType);
   }
 

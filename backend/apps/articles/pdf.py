@@ -379,6 +379,22 @@ def _block_flowables(block, styles):
             styles['caption'],
         )]
 
+    if kind == 'pdf':
+        file = data.get('file') if isinstance(data.get('file'), dict) else {}
+        url = _plain(file.get('url') or data.get('url') or '')
+        name = _plain(file.get('name') or data.get('name') or '') or 'PDF attachment'
+        caption = _plain(data.get('caption'))
+        if not url and not caption:
+            return []
+        if url.lower().startswith(('http://', 'https://')):
+            href = xml_escape(url, _ATTRIBUTE_ESCAPES)
+            label = f'<link href="{href}" color="#27644c">{escape(name)}</link>'
+        else:
+            label = escape(name)
+        if caption:
+            label = f'{label} &#8212; {escape(caption)}'
+        return [Paragraph(label, styles['body'])]
+
     if kind == 'linkTool':
         url = _plain(data.get('url') or data.get('link') or '')
         # The reader renders a link's label as text, not as inline markup, so a

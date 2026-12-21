@@ -11,6 +11,7 @@ from django.db.models.functions import Greatest
 # toolbar from the same list (see frontend/js/admin.js).
 SUPPORTED_BLOCK_TYPES = (
     'paragraph', 'header', 'list', 'quote', 'code', 'image', 'delimiter', 'linkTool',
+    'pdf',
 )
 
 

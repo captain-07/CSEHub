@@ -108,6 +108,10 @@ def _content_words(content):
                         push(item.get('content') if isinstance(item, dict) else item)
                 elif isinstance(data.get('caption'), str):
                     push(data['caption'])
+                elif block.get('type') == 'pdf':
+                    file = data.get('file')
+                    if isinstance(file, dict):
+                        push(file.get('name') or data.get('name') or '')
                 elif isinstance(data.get('url'), str):
                     push(data['url'])
 

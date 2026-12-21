@@ -257,6 +257,41 @@ function renderImageBlock(data) {
     + `</figure>`;
 }
 
+function formatFileSize(bytes) {
+  const total = Number(bytes);
+  if (!Number.isFinite(total) || total <= 0) return '';
+  if (total < 1024) return `${total} B`;
+  if (total < 1024 * 1024) return `${Math.max(1, Math.round(total / 1024))} KB`;
+  const megabytes = total / (1024 * 1024);
+  return `${(megabytes >= 10 ? megabytes.toFixed(0) : megabytes.toFixed(1))} MB`;
+}
+
+/**
+ * A PDF attachment uploaded from the editor. Rendered as a link card rather
+ * than a frame: mobile browsers rarely display PDFs inline, and the URL comes
+ * from stored content, so it goes through `safeUrl` like every other link.
+ */
+function renderPdfBlock(data) {
+  const file = data.file && typeof data.file === 'object' ? data.file : {};
+  const url = safeUrl(file.url || data.url || '');
+  if (!url) return '';
+  const name = String(file.name || data.name || data.title || 'PDF document').trim() || 'PDF document';
+  const size = formatFileSize(file.size ?? data.size);
+  const meta = size ? `PDF · ${size}` : 'PDF';
+  const caption = data.caption ? escapeHtml(data.caption) : '';
+  return `<figure class="article-pdf">`
+    + `<div class="article-pdf-card">`
+    + `<span class="article-pdf-badge" aria-hidden="true">PDF</span>`
+    + `<div class="article-pdf-body">`
+    + `<span class="article-pdf-title">${escapeHtml(name)}</span>`
+    + `<span class="article-pdf-meta">${escapeHtml(meta)}</span>`
+    + `</div>`
+    + `<a class="article-pdf-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Open PDF</a>`
+    + `</div>`
+    + (caption ? `<figcaption class="article-pdf-caption">${caption}</figcaption>` : '')
+    + `</figure>`;
+}
+
 function renderLinkBlock(data) {
   const url = safeUrl(data.url || data.link || '');
   const text = escapeHtml(data.text || data.link || url);
@@ -296,6 +331,8 @@ function renderEditorBlock(block) {
       return `<blockquote>${inlineText(data.text)}${data.caption ? `<footer>${escapeHtml(data.caption)}</footer>` : ''}</blockquote>`;
     case 'image':
       return renderImageBlock(data);
+    case 'pdf':
+      return renderPdfBlock(data);
     case 'linkTool':
       return renderLinkBlock(data);
     case 'raw':
@@ -371,6 +408,10 @@ export function contentToPlainText(content, maxLength = 220) {
   } else if (content && Array.isArray(content.blocks)) {
     for (const block of content.blocks) {
       const data = block?.data || {};
+      if (block?.type === 'pdf') {
+        const file = data.file && typeof data.file === 'object' ? data.file : {};
+        push(file.name || data.name || data.title || '');
+      }
       if (typeof data.text === 'string') push(data.text);
       else if (typeof data.code === 'string') parts.push(data.code);
       else if (Array.isArray(data.items)) data.items.forEach((item) => push(item?.content ?? item));

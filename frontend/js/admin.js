@@ -23,7 +23,7 @@ import {
   createArticle, updateArticle, deleteArticle, reindexArticle, generateArticleQuiz,
   getQuizReview, updateQuizQuestion, deleteQuizQuestion,
   createCategory, deleteCategory, createTag, deleteTag,
-  uploadImage, normalizePage,
+  uploadImage, uploadPdf, normalizePage,
 } from './api/articles.js';
 import { apiFetch, friendlyError } from './api.js';
 import { getSessions, getSessionSummary } from './api/session.js';
@@ -1879,8 +1879,25 @@ function imageToolConfig() {
   };
 }
 
+function pdfToolConfig() {
+  return {
+    upload: async (file) => {
+      try {
+        return await uploadPdf(file);
+      } catch (error) {
+        // The block renders `error.message` in place; friendlyError gives the
+        // same sentence every other panel surface uses.
+        throw new Error(friendlyError(error));
+      }
+    },
+  };
+}
+
 function buildEditor(initialData) {
-  toolStatus = resolveEditorTools({ imageToolConfig: imageToolConfig() });
+  toolStatus = resolveEditorTools({
+    imageToolConfig: imageToolConfig(),
+    pdfToolConfig: pdfToolConfig(),
+  });
 
   if (toolStatus.missing.length) {
     console.warn(
@@ -2383,15 +2400,17 @@ function setupArticleFormInteractions(form, article) {
  *
  * Text is measured with `contentToPlainText` so that this and the excerpt
  * builder cannot drift apart over what "content" means. That helper flattens a
- * document to its text, though, and an image carries none — so a picture on its
- * own is counted here instead of reading as an empty body. Its URL sits under
- * `file.url` (see `renderImageBlock`), which is the other reason a check for
- * `data.url` alone would not have found it.
+ * document to its text, though, and an image or PDF attachment carries none —
+ * so either file block on its own is counted here instead of reading as an
+ * empty body. Its URL sits under `file.url` (see `renderImageBlock` and
+ * `renderPdfBlock`), which is the other reason a check for `data.url` alone
+ * would not have found it.
  */
 function documentHasBody(content) {
   if (contentToPlainText(content, Number.MAX_SAFE_INTEGER)) return true;
   return (content?.blocks || []).some(
-    (block) => block?.type === 'image' && Boolean(block.data?.file?.url || block.data?.url)
+    (block) => (block?.type === 'image' || block?.type === 'pdf')
+      && Boolean(block.data?.file?.url || block.data?.url)
   );
 }
 

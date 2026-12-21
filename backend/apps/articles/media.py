@@ -56,6 +56,16 @@ MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB source
 # a screenshot, so they get their own ceiling. Output is usually far smaller.
 MAX_ANIMATED_UPLOAD_BYTES = 20 * 1024 * 1024  # 20 MB
 
+# A PDF attachment is stored verbatim (there is nothing to re-encode), so the
+# upload itself has to stay inside both our ceiling and the storage provider's.
+MAX_PDF_UPLOAD_BYTES = 20 * 1024 * 1024  # 20 MB
+
+# Every real PDF starts with this header, optionally preceded by a small amount
+# of junk some generators emit. Checking it stops a renamed script or image from
+# being stored under an innocent filename.
+PDF_MAGIC = b'%PDF-'
+PDF_MAGIC_WINDOW = 1024
+
 # Content types that carry no information about the payload, so the filename may
 # be consulted instead. See `_extension_from_name`.
 GENERIC_CONTENT_TYPES = {'', 'application/octet-stream', 'binary/octet-stream'}
@@ -86,6 +96,11 @@ def _format_limit(limit: int) -> str:
 _UPLOAD_SERIALIZER = inline_serializer(
     name='ImageUploadRequest',
     fields={'file': serializers.ImageField()},
+)
+
+_PDF_UPLOAD_SERIALIZER = inline_serializer(
+    name='PdfUploadRequest',
+    fields={'file': serializers.FileField()},
 )
 
 
@@ -204,6 +219,95 @@ class ImageUploadView(APIView):
                 'width': optimised.width,
                 'height': optimised.height,
                 'animated': optimised.frames > 1,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+def _is_pdf_upload(uploaded) -> bool:
+    """True when the request declares (or plausibly names) a PDF.
+
+    As with images, an explicit non-PDF content type is authoritative and is never
+    overridden by the filename. The suffix is consulted only when the browser
+    sent a generic type or none at all.
+    """
+    content_type = (uploaded.content_type or '').split(';')[0].strip().lower()
+    if content_type == 'application/pdf':
+        return True
+    if content_type and content_type not in GENERIC_CONTENT_TYPES:
+        return False
+    return Path(uploaded.name or '').suffix.lower() == '.pdf'
+
+
+class PdfUploadView(APIView):
+    """Admin-only upload endpoint for PDF attachments in an article body.
+
+    Stored like images: the browser uploads to this API and gets an absolute URL
+    for the block, rather than a storage credential or a base64 payload inside the
+    article JSON. The bytes are not transformed. ``CloudinaryArticleStorage``
+    stores ``.pdf`` files as raw assets so the provider delivers the original
+    document rather than treating it as a transformed image.
+    """
+
+    permission_classes = [IsAdminUser]
+    parser_classes = [MultiPartParser, FormParser]
+
+    @extend_schema(
+        request=_PDF_UPLOAD_SERIALIZER,
+        responses={201: {'type': 'object'}},
+        summary='Upload a PDF attachment for an article',
+        description=(
+            'Admin-only. Accepts a multipart `file` field containing a real PDF '
+            'and returns an absolute URL suitable for an Editor.js PDF block. '
+            'The size ceiling is clamped to the configured storage provider limit.'
+        ),
+    )
+    def post(self, request):
+        uploaded = request.FILES.get('file')
+        if uploaded is None:
+            return Response(
+                {'file': ['This field is required.']},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not _is_pdf_upload(uploaded):
+            return Response(
+                {'file': ['Only PDF files are supported.']},
+                status=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            )
+
+        raw = uploaded.read()
+        if PDF_MAGIC not in raw[:PDF_MAGIC_WINDOW]:
+            return Response(
+                {'file': ['That file is not a valid PDF.']},
+                status=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            )
+
+        limit = MAX_PDF_UPLOAD_BYTES
+        provider_limit = provider_max_upload_bytes()
+        if provider_limit:
+            limit = min(limit, provider_limit)
+        if len(raw) > limit:
+            return Response(
+                {'file': [f'PDF files must be {_format_limit(limit)} or smaller.']},
+                status=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            )
+
+        # Generated name, fixed extension: the path stays under articles/ and
+        # nothing the client sent can influence it.
+        name = posixpath.join('articles', f'{secrets.token_hex(12)}.pdf')
+        try:
+            saved_name = default_storage.save(name, ContentFile(raw))
+        except ValidationError as exc:
+            return Response(
+                {'file': list(exc.messages)}, status=status.HTTP_400_BAD_REQUEST
+            )
+
+        return Response(
+            {
+                'url': _public_url(saved_name, request),
+                'name': posixpath.basename(saved_name),
+                'size': len(raw),
             },
             status=status.HTTP_201_CREATED,
         )
