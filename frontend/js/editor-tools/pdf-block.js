@@ -81,7 +81,7 @@ export function normalizePdfBlockData(data) {
 
 export class PdfBlockTool {
   static get toolbox() {
-    return { title: 'PDF', icon: TOOLBOX_ICON };
+    return { title: 'PDF attachment', icon: TOOLBOX_ICON };
   }
 
   static get isReadOnlySupported() {

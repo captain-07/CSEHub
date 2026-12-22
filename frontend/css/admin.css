@@ -671,6 +671,14 @@
   padding: var(--space-sm) 0;
 }
 
+.editor-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
 .editor-shortcuts-hint {
   display: flex;
   align-items: center;

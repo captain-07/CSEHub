@@ -1722,7 +1722,10 @@ function articleFormMarkup(article) {
             </div>
 
             <div class="field">
-              <label class="field-label">Content<span class="field-required" aria-hidden="true">*</span><span class="sr-only">required</span></label>
+              <div class="editor-field-head">
+                <label class="field-label">Content<span class="field-required" aria-hidden="true">*</span><span class="sr-only">required</span></label>
+                <button type="button" class="button button-secondary button-sm" id="add-pdf-btn" title="Append a PDF attachment block to the article body">+ Add PDF attachment</button>
+              </div>
               <div id="editorjs" class="editor-holder"></div>
             </div>
 
@@ -1926,6 +1929,37 @@ function buildEditor(initialData) {
   });
 }
 
+/** Appends a PDF attachment block after the block the author is editing. */
+async function insertPdfAttachment() {
+  if (!editor) return;
+  try {
+    await editor.isReady;
+  } catch {
+    return;
+  }
+  if (!editor.blocks || typeof editor.blocks.insert !== 'function') return;
+  const count = typeof editor.blocks.getBlocksCount === 'function' ? editor.blocks.getBlocksCount() : 0;
+  const current = typeof editor.blocks.getCurrentBlockIndex === 'function'
+    ? editor.blocks.getCurrentBlockIndex()
+    : -1;
+  const index = Number.isInteger(current) && current >= 0 && current < count ? current + 1 : count;
+
+  editor.blocks.insert('pdf', {}, {}, index, false);
+  formIsDirty = true;
+  const textEl = document.querySelector('#save-status-text');
+  const dotEl = document.querySelector('.save-status-dot');
+  if (textEl) textEl.textContent = 'Unsaved changes';
+  if (dotEl) dotEl.classList.add('is-dirty');
+
+  requestAnimationFrame(() => {
+    const blocks = document.querySelectorAll('#editorjs .cdx-pdf');
+    const last = blocks[blocks.length - 1];
+    if (last && typeof last.scrollIntoView === 'function') {
+      last.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  });
+}
+
 /** Block-type names the panel should warn about, derived from the registry. */
 function missingToolLabels() {
   return toolStatus.missing.map((tool) => `${tool.label.toLowerCase()} (${tool.globalName || tool.source})`);
@@ -1992,6 +2026,15 @@ async function renderArticleForm(id) {
     }
 
     editor = buildEditor(article?.content || { time: Date.now(), blocks: [], version: EDITOR_VERSION });
+
+    const addPdfBtn = document.querySelector('#add-pdf-btn');
+    if (addPdfBtn) {
+      if (toolStatus.available.has('pdf')) {
+        addPdfBtn.addEventListener('click', () => insertPdfAttachment());
+      } else {
+        addPdfBtn.hidden = true;
+      }
+    }
 
     // Fail before the editor is even usable: a stub block cannot be edited, and
     // this is the only place that can say so unambiguously.
