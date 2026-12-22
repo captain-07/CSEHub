@@ -10,7 +10,7 @@ from drf_spectacular.utils import extend_schema_field
 
 from apps.payments.access import can_read_article
 from .models import (
-    Category, Tag, Article, ArticleReaction, CodeSnippet, QuizQuestion,
+    Category, Tag, Article, CodeSnippet, QuizQuestion,
     SUPPORTED_BLOCK_TYPES, REACTION_LIKE, REACTION_DISLIKE, REACTION_NONE,
 )
 from .quiz_ai import DEFAULT_QUESTION_COUNT, MAX_QUESTIONS_PER_REQUEST
@@ -245,15 +245,6 @@ class ArticleDetailSerializer(serializers.ModelSerializer):
         data['video_url'] = ''
         data['quiz_question_count'] = 0
         return data
-
-
-class ArticleReactionSerializer(serializers.ModelSerializer):
-    """A reader's stored verdict. Read-only; writes go through `set_reaction`."""
-
-    class Meta:
-        model = ArticleReaction
-        fields = ['id', 'value', 'created_at', 'updated_at']
-        read_only_fields = fields
 
 
 class ReactionResultSerializer(serializers.Serializer):

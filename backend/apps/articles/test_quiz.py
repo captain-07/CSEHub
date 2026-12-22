@@ -123,7 +123,7 @@ class QuizAPITests(APITestCase):
         self.assertEqual([question['id'] for question in response.data['questions']], [active.pk])
 
     def test_options_carry_the_stored_text_and_their_original_index(self):
-        question = self.make_question()
+        self.make_question()
 
         response = self.client.get(self.quiz_url())
 

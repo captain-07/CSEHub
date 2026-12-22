@@ -11,8 +11,8 @@ import { pingSession } from './api/session.js';
  *   'anonymous'    -> no Supabase session
  *   'authenticated'-> Supabase session present
  *
- * `profile` is the authoritative backend record (`GET /api/me/`); `isAdmin` is
- * read from it and never inferred from local storage or the email address.
+ * `profile` is the authoritative backend record (`GET /api/me/`); its
+ * `is_admin` flag is never inferred from local storage or the email address.
  */
 
 let state = {
@@ -181,7 +181,6 @@ export async function initAuth() {
 }
 
 export const getAuthState = () => state;
-export const isAdmin = () => Boolean(state.profile?.is_admin);
 export const isAuthenticated = () => state.status === 'authenticated';
 
 export function updateAuthStateProfile(newProfile) {

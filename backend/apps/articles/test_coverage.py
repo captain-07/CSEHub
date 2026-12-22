@@ -18,7 +18,6 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import RequestFactory, SimpleTestCase, TestCase
-from django.utils import timezone
 from PIL import Image
 from pydantic import ValidationError as PydanticValidationError
 from rest_framework.test import APITestCase

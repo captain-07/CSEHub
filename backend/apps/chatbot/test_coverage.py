@@ -22,7 +22,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 
 from apps.articles.models import Article
 
-from . import indexing, ingestion, llm, rag_chat
+from . import indexing, ingestion, llm
 from .llm import LLMServiceError
 from .management.commands.check_llm import Command, _Probe
 from .models import Conversation

@@ -6,10 +6,6 @@ import { escapeHtml } from './renderer.js';
 const googleBtn = document.querySelector('#google-btn');
 const alertBox = document.querySelector('#alert-box');
 
-function showError(message) {
-  alertBox.innerHTML = `<div class="alert alert-error" role="alert">${escapeHtml(message)}</div>`;
-}
-
 function showErrorHtml(html) {
   alertBox.innerHTML = `<div class="alert alert-error" role="alert">${html}</div>`;
 }

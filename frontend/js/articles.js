@@ -83,10 +83,6 @@ function paginationMarkup(page, filters) {
     return `articles.html${params.toString() ? `?${params.toString()}` : ''}`;
   };
 
-  // DRF returns page numbers; show the range so the position is unambiguous.
-  const first = (filters.page - 1) * PAGE_SIZE_HINT + 1;
-  const last = Math.min(filters.page * PAGE_SIZE_HINT, page.count);
-
   const totalPages = Math.ceil(page.count / PAGE_SIZE_HINT);
 
   return `

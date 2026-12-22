@@ -213,7 +213,7 @@ class UserViewCoverageTests(APITestCase):
         self.assertEqual(recorded.pk, session.pk)
 
     def test_a_heartbeat_fills_missing_client_details(self):
-        session = UserSession.objects.create(
+        UserSession.objects.create(
             user=self.user, session_key="session-2", ip_address=None, user_agent=""
         )
         request = self.factory.get(

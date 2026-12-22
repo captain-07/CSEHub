@@ -23,16 +23,6 @@ export function getSupabase() {
 }
 
 /**
- * Retrieve the current logged-in user if a session is present.
- */
-export async function getCurrentUser() {
-  const supabase = getSupabase();
-  if (!supabase) return null;
-  const { data: { user } } = await supabase.auth.getUser();
-  return user;
-}
-
-/**
  * Retrieve the active session token to pass to the Django backend.
  */
 export async function getSessionToken() {
